@@ -60,9 +60,10 @@ export function computeLifeSafetySeverityScore(params: {
   else if (count >= 2) score += 6;
   else if (count >= 1) score += 3;
 
-  // Environmental corroboration boost from past 3 days weather (zero weight for message volume)
+  // Environmental corroboration boost from past 3 days + 48h incoming storm (zero weight for message volume)
   if (params.weather?.severityLevel === "EXTREME") score += 10;
   else if (params.weather?.severityLevel === "MODERATE") score += 5;
+  if (params.weather?.incomingStormRisk === "SEVERE") score += 5;
 
   return Math.min(100, Math.max(0, score));
 }
@@ -93,7 +94,12 @@ export function runPrioritizerAgent(
   }
 
   let weatherCorroborated = false;
-  if (weather && (weather.severityLevel === "EXTREME" || weather.severityLevel === "MODERATE")) {
+  if (
+    weather &&
+    (weather.severityLevel === "EXTREME" ||
+      weather.severityLevel === "MODERATE" ||
+      weather.incomingStormRisk === "SEVERE")
+  ) {
     weatherCorroborated = true;
     reason = `${reason} Corroborated by 3-day weather: ${weather.summary}.`;
   }

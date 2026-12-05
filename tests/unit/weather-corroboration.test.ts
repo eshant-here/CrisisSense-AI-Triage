@@ -29,8 +29,8 @@ describe("3-Day Open-Meteo Weather Corroboration", () => {
       new Response(
         JSON.stringify({
           daily: {
-            precipitation_sum: [48.5, 62.0, 35.5],
-            wind_speed_10m_max: [42, 55, 38],
+            precipitation_sum: [48.5, 62.0, 35.5, 10.0, 5.0],
+            wind_speed_10m_max: [42, 55, 38, 20, 18],
           },
         }),
         { status: 200 }
@@ -70,6 +70,9 @@ describe("3-Day Open-Meteo Weather Corroboration", () => {
       rain3dMm: 0,
       maxWindKmh: 12,
       severityLevel: classifyWeather3d(0, 12),
+      forecastRain48hMm: 0,
+      forecastMaxWind48hKmh: 10,
+      incomingStormRisk: "LOW" as const,
       summary: "0 mm rain & 12 km/h peak wind over past 3 days (DRY)",
       source: "open-meteo" as const,
     };

@@ -18,6 +18,7 @@ import {
 import { Badge, Button, Card, Toast } from "@/components/ui";
 import { EditIncidentModal, EditableIncident } from "@/components/incident/EditIncidentModal";
 import { SitrepModal } from "@/components/triage/SitrepModal";
+import { EarlyWarningStrip, EarlyWarningZone } from "@/components/triage/EarlyWarningStrip";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { getClientCsrfToken } from "@/lib/csrf";
 
@@ -61,6 +62,7 @@ export default function LiveQueuePage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [editing, setEditing] = useState<EditableIncident | null>(null);
   const [sitrepOpen, setSitrepOpen] = useState(false);
+  const [earlyZones, setEarlyZones] = useState<EarlyWarningZone[]>([]);
   const [focusedIndex, setFocusedIndex] = useState(0);
   const [toast, setToast] = useState<{ tone: "success" | "warning" | "error" | "info"; message: string } | null>(null);
 
@@ -84,6 +86,15 @@ export default function LiveQueuePage() {
 
       setIncidents(json.data ?? []);
       if (json.summary) setSummary(json.summary);
+
+      fetch("/api/v1/early-warning")
+        .then(async (ewRes) => {
+          if (!ewRes.ok) return;
+          const ewJson = await ewRes.json();
+          setEarlyZones(ewJson.data?.zones ?? []);
+        })
+        .catch(() => {});
+
       setLoading(false);
     } catch {
       setError("Network error while refreshing triage queue.");
@@ -239,6 +250,9 @@ export default function LiveQueuePage() {
           </p>
         </Card>
       </section>
+
+      {/* Early Warning & Resource Surge Strip */}
+      <EarlyWarningStrip zones={earlyZones} />
 
       {/* Filter Toolbar */}
       <Card>
