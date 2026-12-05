@@ -4,6 +4,7 @@
 
 **Turn chaotic, code-mixed Hindi, romanized Bengali, and English disaster messages into a ranked, explainable, and human-verifiable action queue in seconds.**
 
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Vercel_Production-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://crisis-sense-ai-triage.vercel.app)
 [![Next.js 15](https://img.shields.io/badge/Next.js-15_App_Router-000000?style=for-the-badge&logo=next.js&logoColor=white)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8_Strict-1D4ED8?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL_16-Prisma_ORM-0F766E?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.prisma.io/)
@@ -11,7 +12,7 @@
 [![Tests](https://img.shields.io/badge/Vitest-41%2F41_Passing-15803D?style=for-the-badge&logo=vitest&logoColor=white)](TESTING.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-B45309?style=for-the-badge)](LICENSE)
 
-[Quick Start](#-quick-start-5-steps) • [Architecture & Pipeline](#-architecture--triage-pipeline) • [What Makes It Unique](#-what-makes-crisissense-unique) • [Safety & Security](#-non-negotiable-safety-guarantees) • [Specs](PRD.md)
+[🌐 Live Demo](https://crisis-sense-ai-triage.vercel.app) • [Quick Start](#-quick-start-5-steps) • [Architecture & Pipeline](#-architecture--triage-pipeline) • [What Makes It Unique](#-what-makes-crisissense-unique) • [Safety & Security](#-non-negotiable-safety-guarantees) • [Specs](PRD.md)
 
 </div>
 
