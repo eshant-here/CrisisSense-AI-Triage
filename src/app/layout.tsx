@@ -33,7 +33,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "CrisisSense — AI Emergency Triage Command Center",
+  title: "CrisisSense - AI Emergency Triage Command Center",
   description:
     "Decision-support prototype for ranking, explaining, and verifying multilingual disaster control-room reports.",
 };
