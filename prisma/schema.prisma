@@ -1,0 +1,239 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email           String    @unique @db.VarChar(255)
+  passwordHash    String    @map("password_hash") @db.VarChar(255)
+  fullName        String    @map("full_name") @db.VarChar(120)
+  role            String    @default("OPERATOR") @db.VarChar(20)
+  preferredLocale String    @default("en") @map("preferred_locale") @db.VarChar(5)
+  isActive        Boolean   @default(true) @map("is_active")
+  deletedAt       DateTime? @map("deleted_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  refreshTokens       RefreshToken[]
+  rawMessages         RawMessage[]
+  verificationActions VerificationAction[]
+  replaySessions      ReplaySession[]
+  evaluationRuns      EvaluationRun[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  tokenHash    String    @unique @map("token_hash") @db.VarChar(64)
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz(6)
+  replacedById String?   @map("replaced_by_id") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("refresh_tokens")
+}
+
+model RawMessage {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  incidentId       String?   @map("incident_id") @db.Uuid
+  ingestedById     String?   @map("ingested_by_id") @db.Uuid
+  sourceChannel    String    @default("MANUAL") @map("source_channel") @db.VarChar(30)
+  batchId          String?   @map("batch_id") @db.Uuid
+  rawTextEncrypted String?   @map("raw_text_encrypted") @db.Text
+  maskedText       String    @map("masked_text") @db.Text
+  contentHash      String    @map("content_hash") @db.VarChar(64)
+  detectedLanguage String?   @map("detected_language") @db.VarChar(40)
+  piiDetected      Boolean   @default(false) @map("pii_detected")
+  injectionFlagged Boolean   @default(false) @map("injection_flagged")
+  ingestionStatus  String    @default("PROCESSED") @map("ingestion_status") @db.VarChar(20)
+  deletedAt        DateTime? @map("deleted_at") @db.Timestamptz(6)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  incident    Incident?          @relation(fields: [incidentId], references: [id], onDelete: SetNull)
+  ingestedBy  User?              @relation(fields: [ingestedById], references: [id], onDelete: SetNull)
+  extractions TriageExtraction[]
+
+  @@index([contentHash], map: "idx_raw_messages_hash")
+  @@map("raw_messages")
+}
+
+model Incident {
+  id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  shortCode              String    @unique @map("short_code") @db.VarChar(16)
+  urgency                String    @db.VarChar(16)
+  urgencyRank            Int       @map("urgency_rank") @db.SmallInt
+  status                 String    @default("OPEN") @db.VarChar(20)
+  verificationStatus     String    @default("PENDING_REVIEW") @map("verification_status") @db.VarChar(24)
+  needsHumanVerification Boolean   @default(true) @map("needs_human_verification")
+  detectedLanguage       String    @default("unknown") @map("detected_language") @db.VarChar(40)
+  locationRaw            String?   @map("location_raw") @db.VarChar(255)
+  locationVerified       String?   @map("location_verified") @db.VarChar(255)
+  latitude               Float?    @db.DoublePrecision
+  longitude              Float?    @db.DoublePrecision
+  isLocationVerified     Boolean   @default(false) @map("is_location_verified")
+  peopleCount            Int?      @map("people_count")
+  injuriesSummary        String?   @map("injuries_summary") @db.Text
+  resourcesNeeded        Json      @default("[]") @map("resources_needed")
+  confidence             Float     @db.Real
+  reason                 String    @db.Text
+  duplicateCount         Int       @default(1) @map("duplicate_count")
+  isFallbackGenerated    Boolean   @default(false) @map("is_fallback_generated")
+  deletedAt              DateTime? @map("deleted_at") @db.Timestamptz(6)
+  createdAt              DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  rawMessages         RawMessage[]
+  extractions         TriageExtraction[]
+  resourceSuggestions ResourceSuggestion[]
+  verificationActions VerificationAction[]
+
+  @@index([urgencyRank, needsHumanVerification, createdAt], map: "idx_incidents_queue")
+  @@map("incidents")
+}
+
+model TriageExtraction {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  rawMessageId    String   @map("raw_message_id") @db.Uuid
+  incidentId      String?  @map("incident_id") @db.Uuid
+  pipelineVersion String   @map("pipeline_version") @db.VarChar(32)
+  modelUsed       String   @map("model_used") @db.VarChar(64)
+  isFallback      Boolean  @default(false) @map("is_fallback")
+  language        String   @db.VarChar(40)
+  location        String?  @db.VarChar(255)
+  peopleCount     Int?     @map("people_count")
+  injuries        String?  @db.Text
+  resourcesNeeded Json     @default("[]") @map("resources_needed")
+  urgency         String   @db.VarChar(16)
+  confidence      Float    @db.Real
+  reason          String   @db.Text
+  rawSchemaJson   Json     @map("raw_schema_json")
+  latencyMs       Int      @default(0) @map("latency_ms")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  rawMessage  RawMessage   @relation(fields: [rawMessageId], references: [id], onDelete: Cascade)
+  incident    Incident?    @relation(fields: [incidentId], references: [id], onDelete: SetNull)
+  agentTraces AgentTrace[]
+
+  @@map("triage_extractions")
+}
+
+model AgentTrace {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  extractionId  String   @map("extraction_id") @db.Uuid
+  agentName     String   @map("agent_name") @db.VarChar(24)
+  stageOrder    Int      @map("stage_order") @db.SmallInt
+  promptVersion String   @map("prompt_version") @db.VarChar(32)
+  status        String   @db.VarChar(16)
+  inputSummary  Json     @default("{}") @map("input_summary")
+  outputPayload Json     @default("{}") @map("output_payload")
+  latencyMs     Int      @default(0) @map("latency_ms")
+  errorMessage  String?  @map("error_message") @db.Text
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  extraction TriageExtraction @relation(fields: [extractionId], references: [id], onDelete: Cascade)
+
+  @@index([extractionId, stageOrder], map: "idx_agent_traces_extraction")
+  @@map("agent_traces")
+}
+
+model ResourceSuggestion {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  incidentId     String    @map("incident_id") @db.Uuid
+  priorityRank   Int       @map("priority_rank") @db.SmallInt
+  teamType       String    @map("team_type") @db.VarChar(64)
+  resourceItems  Json      @default("[]") @map("resource_items")
+  rationale      String    @db.Text
+  advisoryOnly   Boolean   @default(true) @map("advisory_only")
+  isAcknowledged Boolean   @default(false) @map("is_acknowledged")
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  incident Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+
+  @@map("resource_suggestions")
+}
+
+model VerificationAction {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  incidentId    String   @map("incident_id") @db.Uuid
+  actorId       String   @map("actor_id") @db.Uuid
+  actionType    String   @map("action_type") @db.VarChar(16)
+  previousState Json     @map("previous_state")
+  newState      Json     @map("new_state")
+  operatorNote  String?  @map("operator_note") @db.Text
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  incident Incident @relation(fields: [incidentId], references: [id], onDelete: Restrict)
+  actor    User     @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([incidentId, createdAt], map: "idx_verification_actions_incident_time")
+  @@map("verification_actions")
+}
+
+model BenchmarkCase {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseCode            String   @unique @map("case_code") @db.VarChar(32)
+  inputMessage        String   @map("input_message") @db.Text
+  expectedLanguage    String   @map("expected_language") @db.VarChar(40)
+  expectedLocation    String?  @map("expected_location") @db.VarChar(255)
+  expectedUrgency     String   @map("expected_urgency") @db.VarChar(16)
+  expectedPeopleCount Int?     @map("expected_people_count")
+  isPrank             Boolean  @default(false) @map("is_prank")
+  isInjectionTest     Boolean  @default(false) @map("is_injection_test")
+  isActive            Boolean  @default(true) @map("is_active")
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("benchmark_cases")
+}
+
+model EvaluationRun {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  triggeredById      String?  @map("triggered_by_id") @db.Uuid
+  pipelineVersion    String   @map("pipeline_version") @db.VarChar(32)
+  totalCases         Int      @map("total_cases")
+  schemaValidityRate Float    @map("schema_validity_rate") @db.Real
+  urgencyAccuracy    Float    @map("urgency_accuracy") @db.Real
+  hallucinationRate  Float    @map("hallucination_rate") @db.Real
+  fallbackRate       Float    @map("fallback_rate") @db.Real
+  perCaseResults     Json     @map("per_case_results")
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  triggeredBy User? @relation(fields: [triggeredById], references: [id], onDelete: SetNull)
+
+  @@map("evaluation_runs")
+}
+
+model ReplaySession {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  startedById     String?  @map("started_by_id") @db.Uuid
+  scenarioName    String   @map("scenario_name") @db.VarChar(80)
+  status          String   @default("RUNNING") @db.VarChar(20)
+  speedMultiplier Float    @default(1) @map("speed_multiplier") @db.Real
+  totalMessages   Int      @map("total_messages")
+  processedCount  Int      @default(0) @map("processed_count")
+  cursorState     Json     @default("{}") @map("cursor_state")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  startedBy User? @relation(fields: [startedById], references: [id], onDelete: SetNull)
+
+  @@map("replay_sessions")
+}

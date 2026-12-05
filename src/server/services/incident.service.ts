@@ -1,0 +1,347 @@
+import { db } from "@/server/db";
+import { AppError } from "@/server/security/errors";
+import { resolveVerifiedCoordinates } from "@/server/integrations/geocoder";
+import { URGENCY_RANK, UrgencyLevel, verifyIncidentSchema } from "@/lib/validators/triage";
+import { z } from "zod";
+
+export async function listQueuedIncidents(params: {
+  urgency?: string;
+  verificationStatus?: string;
+  needsHumanVerification?: string;
+  status?: string;
+  search?: string;
+  page?: number;
+  pageSize?: number;
+}) {
+  const page = Math.max(1, params.page ?? 1);
+  const pageSize = Math.min(100, Math.max(1, params.pageSize ?? 20));
+  const skip = (page - 1) * pageSize;
+
+  const urgencyList = params.urgency
+    ? params.urgency
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : undefined;
+
+  const where = {
+    deletedAt: null,
+    ...(urgencyList && urgencyList.length > 0 ? { urgency: { in: urgencyList } } : {}),
+    ...(params.verificationStatus ? { verificationStatus: params.verificationStatus } : {}),
+    ...(params.needsHumanVerification === "true"
+      ? { needsHumanVerification: true }
+      : params.needsHumanVerification === "false"
+        ? { needsHumanVerification: false }
+        : {}),
+    ...(params.status
+      ? { status: params.status }
+      : { status: { in: ["OPEN", "IN_REVIEW"] } }),
+    ...(params.search
+      ? {
+          OR: [
+            { shortCode: { contains: params.search, mode: "insensitive" as const } },
+            { reason: { contains: params.search, mode: "insensitive" as const } },
+            { locationRaw: { contains: params.search, mode: "insensitive" as const } },
+            { locationVerified: { contains: params.search, mode: "insensitive" as const } },
+          ],
+        }
+      : {}),
+  };
+
+  const [totalItems, items, criticalCount, needsReviewCount, verifiedLocationsCount] =
+    await Promise.all([
+      db.incident.count({ where }),
+      db.incident.findMany({
+        where,
+        orderBy: [
+          { urgencyRank: "asc" },
+          { needsHumanVerification: "desc" },
+          { createdAt: "desc" },
+        ],
+        skip,
+        take: pageSize,
+        include: {
+          rawMessages: {
+            where: { deletedAt: null },
+            orderBy: { createdAt: "desc" },
+            take: 1,
+            select: { maskedText: true, injectionFlagged: true, piiDetected: true },
+          },
+        },
+      }),
+      db.incident.count({
+        where: { deletedAt: null, status: { in: ["OPEN", "IN_REVIEW"] }, urgency: "Critical" },
+      }),
+      db.incident.count({
+        where: { deletedAt: null, status: { in: ["OPEN", "IN_REVIEW"] }, needsHumanVerification: true },
+      }),
+      db.incident.count({
+        where: { deletedAt: null, status: { in: ["OPEN", "IN_REVIEW"] }, isLocationVerified: true },
+      }),
+    ]);
+
+  return {
+    data: items.map((inc) => ({
+      id: inc.id,
+      short_code: inc.shortCode,
+      urgency: inc.urgency,
+      status: inc.status,
+      verification_status: inc.verificationStatus,
+      needs_human_verification: inc.needsHumanVerification,
+      detected_language: inc.detectedLanguage,
+      location_raw: inc.locationRaw,
+      location_verified: inc.locationVerified,
+      latitude: inc.latitude,
+      longitude: inc.longitude,
+      is_location_verified: inc.isLocationVerified,
+      people_count: inc.peopleCount,
+      injuries_summary: inc.injuriesSummary,
+      resources_needed: Array.isArray(inc.resourcesNeeded) ? inc.resourcesNeeded : [],
+      confidence: inc.confidence,
+      reason: inc.reason,
+      duplicate_count: inc.duplicateCount,
+      is_fallback_generated: inc.isFallbackGenerated,
+      latest_masked_text: inc.rawMessages[0]?.maskedText ?? "",
+      injection_flagged: inc.rawMessages[0]?.injectionFlagged ?? false,
+      created_at: inc.createdAt.toISOString(),
+    })),
+    summary: {
+      critical_open: criticalCount,
+      needs_verification: needsReviewCount,
+      verified_locations: verifiedLocationsCount,
+      total_open: totalItems,
+    },
+    meta: {
+      page,
+      page_size: pageSize,
+      total_items: totalItems,
+      total_pages: Math.max(1, Math.ceil(totalItems / pageSize)),
+    },
+  };
+}
+
+export async function getIncidentDetail(id: string) {
+  const inc = await db.incident.findFirst({
+    where: { id, deletedAt: null },
+    include: {
+      rawMessages: {
+        where: { deletedAt: null },
+        orderBy: { createdAt: "desc" },
+        select: {
+          id: true,
+          sourceChannel: true,
+          maskedText: true,
+          detectedLanguage: true,
+          piiDetected: true,
+          injectionFlagged: true,
+          createdAt: true,
+        },
+      },
+      resourceSuggestions: {
+        where: { deletedAt: null },
+        orderBy: { priorityRank: "asc" },
+      },
+      verificationActions: {
+        orderBy: { createdAt: "desc" },
+        include: {
+          actor: { select: { id: true, fullName: true, role: true } },
+        },
+      },
+      extractions: {
+        orderBy: { createdAt: "desc" },
+        take: 1,
+        include: {
+          agentTraces: { orderBy: { stageOrder: "asc" } },
+        },
+      },
+    },
+  });
+
+  if (!inc) {
+    throw new AppError(404, "INCIDENT_NOT_FOUND", "Incident not found.");
+  }
+
+  return inc;
+}
+
+export async function verifyIncidentAction(params: {
+  incidentId: string;
+  actorId: string;
+  input: z.infer<typeof verifyIncidentSchema>;
+}) {
+  const existing = await db.incident.findFirst({
+    where: { id: params.incidentId, deletedAt: null },
+  });
+
+  if (!existing) {
+    throw new AppError(404, "INCIDENT_NOT_FOUND", "Incident not found.");
+  }
+
+  if (existing.status === "REJECTED") {
+    throw new AppError(409, "ALREADY_REJECTED", "This incident has already been rejected.");
+  }
+
+  const previousState = {
+    urgency: existing.urgency,
+    status: existing.status,
+    verification_status: existing.verificationStatus,
+    needs_human_verification: existing.needsHumanVerification,
+    location_verified: existing.locationVerified,
+    latitude: existing.latitude,
+    longitude: existing.longitude,
+    is_location_verified: existing.isLocationVerified,
+    people_count: existing.peopleCount,
+    injuries_summary: existing.injuriesSummary,
+    reason: existing.reason,
+  };
+
+  let nextUrgency = (params.input.edits?.urgency ?? existing.urgency) as UrgencyLevel;
+  let nextLocationVerified =
+    params.input.edits?.location_verified !== undefined
+      ? params.input.edits.location_verified
+      : existing.locationVerified ?? existing.locationRaw;
+
+  let nextLat =
+    params.input.edits?.latitude !== undefined ? params.input.edits.latitude : existing.latitude;
+  let nextLon =
+    params.input.edits?.longitude !== undefined ? params.input.edits.longitude : existing.longitude;
+
+  // Geocode ONLY on CONFIRM or EDIT when a concrete verified location name exists and coords aren't set yet
+  if (
+    params.input.action_type !== "REJECT" &&
+    nextLocationVerified &&
+    (nextLat === null || nextLon === null)
+  ) {
+    const coords = await resolveVerifiedCoordinates(nextLocationVerified);
+    if (coords) {
+      nextLat = coords.latitude;
+      nextLon = coords.longitude;
+    }
+  }
+
+  const isLocationVerified =
+    params.input.action_type !== "REJECT" &&
+    Boolean(nextLocationVerified && nextLocationVerified.trim().length > 0);
+
+  const nextStatus = params.input.action_type === "REJECT" ? "REJECTED" : "OPEN";
+  const nextVerificationStatus =
+    params.input.action_type === "CONFIRM"
+      ? "CONFIRMED"
+      : params.input.action_type === "EDIT"
+        ? "EDITED"
+        : "REJECTED";
+
+  if (params.input.action_type === "REJECT") {
+    nextLocationVerified = existing.locationVerified;
+    nextUrgency = existing.urgency as UrgencyLevel;
+  }
+
+  const updated = await db.$transaction(async (tx) => {
+    const inc = await tx.incident.update({
+      where: { id: existing.id },
+      data: {
+        urgency: nextUrgency,
+        urgencyRank: URGENCY_RANK[nextUrgency],
+        status: nextStatus,
+        verificationStatus: nextVerificationStatus,
+        needsHumanVerification: false,
+        locationVerified: nextLocationVerified,
+        latitude: nextLat,
+        longitude: nextLon,
+        isLocationVerified,
+        peopleCount:
+          params.input.edits?.people_count !== undefined
+            ? params.input.edits.people_count
+            : existing.peopleCount,
+        injuriesSummary:
+          params.input.edits?.injuries_summary !== undefined
+            ? params.input.edits.injuries_summary
+            : existing.injuriesSummary,
+        resourcesNeeded:
+          params.input.edits?.resources_needed !== undefined
+            ? params.input.edits.resources_needed
+            : (existing.resourcesNeeded as object),
+        reason: params.input.edits?.reason ?? existing.reason,
+      },
+    });
+
+    const newState = {
+      urgency: inc.urgency,
+      status: inc.status,
+      verification_status: inc.verificationStatus,
+      needs_human_verification: inc.needsHumanVerification,
+      location_verified: inc.locationVerified,
+      latitude: inc.latitude,
+      longitude: inc.longitude,
+      is_location_verified: inc.isLocationVerified,
+      people_count: inc.peopleCount,
+      injuries_summary: inc.injuriesSummary,
+      reason: inc.reason,
+    };
+
+    const action = await tx.verificationAction.create({
+      data: {
+        incidentId: existing.id,
+        actorId: params.actorId,
+        actionType: params.input.action_type,
+        previousState,
+        newState,
+        operatorNote: params.input.operator_note ?? null,
+      },
+    });
+
+    return { incident: inc, verification_action_id: action.id };
+  });
+
+  return updated;
+}
+
+export async function listVerifiedMapIncidents() {
+  const [plotted, excludedCount] = await Promise.all([
+    db.incident.findMany({
+      where: {
+        deletedAt: null,
+        status: { in: ["OPEN", "IN_REVIEW"] },
+        isLocationVerified: true,
+        latitude: { not: null },
+        longitude: { not: null },
+      },
+      orderBy: [{ urgencyRank: "asc" }, { createdAt: "desc" }],
+      select: {
+        id: true,
+        shortCode: true,
+        urgency: true,
+        locationVerified: true,
+        latitude: true,
+        longitude: true,
+        peopleCount: true,
+        reason: true,
+        duplicateCount: true,
+        createdAt: true,
+      },
+    }),
+    db.incident.count({
+      where: {
+        deletedAt: null,
+        status: { in: ["OPEN", "IN_REVIEW"] },
+        OR: [{ isLocationVerified: false }, { latitude: null }, { longitude: null }],
+      },
+    }),
+  ]);
+
+  return {
+    plotted_incidents: plotted.map((inc) => ({
+      id: inc.id,
+      short_code: inc.shortCode,
+      urgency: inc.urgency,
+      location_verified: inc.locationVerified,
+      latitude: inc.latitude!,
+      longitude: inc.longitude!,
+      people_count: inc.peopleCount,
+      reason: inc.reason,
+      duplicate_count: inc.duplicateCount,
+      created_at: inc.createdAt.toISOString(),
+    })),
+    excluded_unverified_count: excludedCount,
+  };
+}

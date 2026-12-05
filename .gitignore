@@ -1,0 +1,45 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.*
+
+# Next.js & Build Outputs
+.next/
+out/
+build/
+dist/
+.turbo/
+.vercel/
+next-env.d.ts
+*.tsbuildinfo
+
+# Environment & Secrets (NEVER commit .env or keys)
+.env
+.env*
+!.env.example
+*.pem
+*.key
+*.crt
+.mcp.json
+
+# Local DB Artifacts
+*.db
+*.sqlite
+*.sqlite3
+
+# Testing & Logs
+coverage/
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+*.log
+npm-debug.log*
+
+# Editors & OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
