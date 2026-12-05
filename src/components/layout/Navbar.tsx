@@ -110,6 +110,8 @@ export function Navbar() {
       ? { bg: "var(--color-success-bg)", text: "var(--color-success)", border: "var(--color-success)" }
       : { bg: "var(--color-warning-bg)", text: "var(--color-warning)", border: "var(--color-warning)" };
 
+  const showAppNav = Boolean(user) && pathname !== "/login";
+
   return (
     <header
       className="sticky top-[33px] z-40 w-full border-b"
@@ -120,7 +122,7 @@ export function Navbar() {
     >
       <div className="mx-auto flex h-[60px] max-w-[1360px] items-center justify-between gap-3 px-4">
         <div className="flex items-center gap-6">
-          <Link href="/" className="flex items-center gap-2 font-bold tracking-tight" style={{ color: "var(--color-text)" }}>
+          <Link href={showAppNav ? "/" : "/login"} className="flex items-center gap-2 font-bold tracking-tight" style={{ color: "var(--color-text)" }}>
             <span
               className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)]"
               style={{ backgroundColor: "var(--color-primary)", color: "#F8FAFC" }}
@@ -130,25 +132,27 @@ export function Navbar() {
             <span className="text-base sm:text-lg">CrisisSense</span>
           </Link>
 
-          <nav aria-label="Main navigation" className="hidden md:flex items-center gap-1">
-            {navLinks.map((item) => {
-              const isActive =
-                item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className="rounded-[var(--radius-md)] px-3 py-2 text-sm font-semibold transition-colors"
-                  style={{
-                    color: isActive ? "var(--color-primary)" : "var(--color-text-muted)",
-                    borderBottom: isActive ? "2px solid var(--color-primary)" : "2px solid transparent",
-                  }}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
+          {showAppNav && (
+            <nav aria-label="Main navigation" className="hidden md:flex items-center gap-1">
+              {navLinks.map((item) => {
+                const isActive =
+                  item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className="rounded-[var(--radius-md)] px-3 py-2 text-sm font-semibold transition-colors"
+                    style={{
+                      color: isActive ? "var(--color-primary)" : "var(--color-text-muted)",
+                      borderBottom: isActive ? "2px solid var(--color-primary)" : "2px solid transparent",
+                    }}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
@@ -198,24 +202,26 @@ export function Navbar() {
             </div>
           )}
 
-          <button
-            type="button"
-            onClick={() => setMobileOpen((o) => !o)}
-            aria-expanded={mobileOpen}
-            aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius-md)] border md:hidden"
-            style={{
-              backgroundColor: "var(--color-surface-subtle)",
-              borderColor: "var(--color-border)",
-              color: "var(--color-text)",
-            }}
-          >
-            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
+          {showAppNav && (
+            <button
+              type="button"
+              onClick={() => setMobileOpen((o) => !o)}
+              aria-expanded={mobileOpen}
+              aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius-md)] border md:hidden"
+              style={{
+                backgroundColor: "var(--color-surface-subtle)",
+                borderColor: "var(--color-border)",
+                color: "var(--color-text)",
+              }}
+            >
+              {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          )}
         </div>
       </div>
 
-      {mobileOpen && (
+      {showAppNav && mobileOpen && (
         <nav
           aria-label="Mobile navigation"
           className="border-t px-4 py-3 md:hidden"
