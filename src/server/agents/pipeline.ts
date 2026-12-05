@@ -4,6 +4,7 @@ import { runPrioritizerAgent } from "./prioritizer";
 import { runDeduperAgent } from "./deduper";
 import { PlannedSuggestion, runPlannerAgent } from "./planner";
 import { runAuditorAgent } from "./auditor";
+import { fetchPast3DaysWeather } from "@/server/integrations/weather";
 
 export const PIPELINE_VERSION = "v1.0.0";
 
@@ -65,21 +66,27 @@ export async function runTriagePipeline(params: {
     errorMessage: extRes.errorMessage,
   });
 
-  // 2. Prioritizer
+  // 2. Fetch 3-day weather context ONLY when explicit location is present (never guesses location)
+  const weather = await fetchPast3DaysWeather(extRes.extraction.location);
+
+  // 3. Prioritizer
   const prioStart = Date.now();
-  const prioRes = runPrioritizerAgent(extRes.extraction, params.maskedText);
+  const prioRes = runPrioritizerAgent(extRes.extraction, params.maskedText, weather);
   traces.push({
     agentName: "PRIORITIZER",
     stageOrder: 2,
     promptVersion: "prioritizer.v1",
     status: "SUCCESS",
-    inputSummary: { initialUrgency: extRes.extraction.urgency },
-    outputPayload: { ...prioRes },
+    inputSummary: {
+      initialUrgency: extRes.extraction.urgency,
+      weather3d: weather ? weather.summary : "unavailable_or_no_location",
+    },
+    outputPayload: { ...prioRes, weather },
     latencyMs: Date.now() - prioStart,
     errorMessage: null,
   });
 
-  // 3. Auditor (run location grounding BEFORE Deduper so ungrounded locations never merge)
+  // 4. Auditor (run location grounding & dry-weather anomaly check BEFORE Deduper)
   const audStart = Date.now();
   const audRes = runAuditorAgent({
     extraction: {
@@ -90,6 +97,7 @@ export async function runTriagePipeline(params: {
     maskedText: params.maskedText,
     isFallback: extRes.isFallback,
     injectionFlagged: params.injectionFlagged,
+    weather,
   });
 
   // 4. Deduper (location-gated)

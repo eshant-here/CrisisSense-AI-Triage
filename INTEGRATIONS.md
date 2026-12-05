@@ -14,6 +14,7 @@
 | **Bulk File Storage** | Supabase Storage (S3-compatible) | **Optional (V2)** | `src/server/integrations/storage.ts` |
 | **Transactional Email** | Resend (or SMTP) | **Optional (Auth Reset / Magic Link)** | `src/server/integrations/email.ts` |
 | **Geocoding / Map** | OpenStreetMap Nominatim + Leaflet | **Optional (Later — Verified Map)** | `src/server/integrations/geocoder.ts` |
+| **Weather Corroboration** | Open-Meteo Past-3-Days API | **Active (V2 — Severity Grounding)** | `src/server/integrations/weather.ts` |
 | **Payments** | Stripe / Razorpay | **Not Applicable (Non-goal in `PRD.md`)** | N/A *(Prototype has no billing)* |
 
 ---

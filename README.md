@@ -8,7 +8,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8_Strict-1D4ED8?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL_16-Prisma_ORM-0F766E?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.prisma.io/)
 [![Google Gemini](https://img.shields.io/badge/Gemini-3.5_Flash_Lite-2563EB?style=for-the-badge&logo=google&logoColor=white)](https://ai.google.dev/)
-[![Tests](https://img.shields.io/badge/Vitest-30%2F30_Passing-15803D?style=for-the-badge&logo=vitest&logoColor=white)](TESTING.md)
+[![Tests](https://img.shields.io/badge/Vitest-34%2F34_Passing-15803D?style=for-the-badge&logo=vitest&logoColor=white)](TESTING.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-B45309?style=for-the-badge)](LICENSE)
 
 [Quick Start](#-quick-start-5-steps) • [Architecture & Pipeline](#-architecture--triage-pipeline) • [What Makes It Unique](#-what-makes-crisissense-unique) • [Safety & Security](#-non-negotiable-safety-guarantees) • [Specs](PRD.md)
@@ -71,6 +71,7 @@ flowchart LR
 | **⌨️ Keyboard-First Rapid Triage** | Operators scan and verify without touching the mouse (`J` / `K` navigate, `C` Confirm, `E` Edit) | [`/` Queue](src/app/page.tsx) |
 | **📞 EN / HI / BN Callback Scripts** | Auto-generates a copyable multilingual verification script inside the Edit modal to confirm missing locations on a callback | [Edit Modal](src/components/incident/EditIncidentModal.tsx) |
 | **🧪 1-Click Judge Stress-Test Deck** | Instant demo buttons for code-mixed PII, Bengali live wires, null-location checks, duplicate merges, prompt injections, and pranks | [`/ingest`](src/app/(dashboard)/ingest/page.tsx) |
+| **🌤️ 3-Day Weather Corroboration** | Checks past 72h Open-Meteo rainfall & wind for grounded locations to boost severity or flag dry-weather anomalies | [Weather](src/server/integrations/weather.ts) |
 | **🗺️ Verified-Only Street Map** | Live OpenStreetMap slippy-tile canvas plotting **only** `is_location_verified = true` pins and displaying the excluded unverified count | [`/map`](src/app/(dashboard)/map/page.tsx) |
 | **📊 Trust & Hallucination Panel** | Evaluates schema validity, urgency accuracy, and **0% hallucination rate** across labelled multilingual & adversarial cases + versioned prompts | [`/trust`](src/app/(dashboard)/trust/page.tsx) |
 
@@ -170,7 +171,7 @@ flowchart LR
 - `npm run build` / `npm run start` — Build & serve production bundle
 - `npm run typecheck` — Strict TypeScript check (`tsc --noEmit`)
 - `npm run lint` — ESLint across `src/` and `tests/`
-- `npm test` — Run all Vitest unit & API-security suites (`9` files, `30` tests)
+- `npm test` — Run all Vitest unit & API-security suites (`10` files, `34` tests)
 - `npm run test:e2e` — Run Playwright E2E browser tests
 - `npm run db:generate` / `npm run db:migrate` / `npm run db:seed` — Prisma workflows
 

@@ -1,4 +1,5 @@
 import { TriageExtractionData } from "@/lib/validators/triage";
+import { WeatherContext3d } from "@/server/integrations/weather";
 
 export interface AuditorResult {
   needsHumanVerification: boolean;
@@ -16,6 +17,7 @@ export function runAuditorAgent(params: {
   maskedText: string;
   isFallback: boolean;
   injectionFlagged: boolean;
+  weather?: WeatherContext3d | null;
 }): AuditorResult {
   const threshold = Number(process.env.CONFIDENCE_THRESHOLD ?? "0.70");
   const flags: string[] = [];
@@ -49,6 +51,13 @@ export function runAuditorAgent(params: {
   }
   if (/\b(lol|rofl|jk|prank|meme|free boat ride)\b/i.test(lowerText)) {
     flags.push("SUSPECTED_PRANK");
+  }
+
+  const claimsStormOrFlood = /\b(flood|pani|jol|cyclone|storm|submerged|baadh|rain)\b/i.test(
+    lowerText
+  );
+  if (claimsStormOrFlood && params.weather?.severityLevel === "DRY") {
+    flags.push("WEATHER_ANOMALY_DRY_3D");
   }
 
   return {

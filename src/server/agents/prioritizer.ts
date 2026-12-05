@@ -1,9 +1,12 @@
 import { TriageExtractionData, URGENCY_RANK, UrgencyLevel } from "@/lib/validators/triage";
+import { WeatherContext3d } from "@/server/integrations/weather";
 
 export interface PrioritizerStageResult {
   urgency: UrgencyLevel;
   urgencyRank: number;
   severityScore: number;
+  weatherCorroborated: boolean;
+  weatherSummary: string | null;
   reason: string;
   adjusted: boolean;
 }
@@ -27,6 +30,7 @@ export function computeLifeSafetySeverityScore(params: {
   injuries?: string | null;
   peopleCount?: number | null;
   text: string;
+  weather?: WeatherContext3d | null;
 }): number {
   const lower = params.text.toLowerCase();
   let score = BASE_SCORE[params.urgency];
@@ -56,16 +60,21 @@ export function computeLifeSafetySeverityScore(params: {
   else if (count >= 2) score += 6;
   else if (count >= 1) score += 3;
 
+  // Environmental corroboration boost from past 3 days weather (zero weight for message volume)
+  if (params.weather?.severityLevel === "EXTREME") score += 10;
+  else if (params.weather?.severityLevel === "MODERATE") score += 5;
+
   return Math.min(100, Math.max(0, score));
 }
 
 /**
  * Ensures life-safety signals (breathing distress, infants/elderly trapped, live current in water)
- * are never under-ranked, and ensures every card carries a clear operator reason.
+ * are never under-ranked, and enriches priority with 3-day weather corroboration when available.
  */
 export function runPrioritizerAgent(
   extraction: TriageExtractionData,
-  maskedText: string
+  maskedText: string,
+  weather?: WeatherContext3d | null
 ): PrioritizerStageResult {
   const lower = maskedText.toLowerCase();
   let urgency: UrgencyLevel = extraction.urgency;
@@ -83,17 +92,26 @@ export function runPrioritizerAgent(
     reason = `${reason} Escalated to Critical due to acute life-safety keywords.`;
   }
 
+  let weatherCorroborated = false;
+  if (weather && (weather.severityLevel === "EXTREME" || weather.severityLevel === "MODERATE")) {
+    weatherCorroborated = true;
+    reason = `${reason} Corroborated by 3-day weather: ${weather.summary}.`;
+  }
+
   const severityScore = computeLifeSafetySeverityScore({
     urgency,
     injuries: extraction.injuries,
     peopleCount: extraction.people_count,
     text: `${maskedText} ${reason}`,
+    weather,
   });
 
   return {
     urgency,
     urgencyRank: URGENCY_RANK[urgency],
     severityScore,
+    weatherCorroborated,
+    weatherSummary: weather?.summary ?? null,
     reason,
     adjusted,
   };

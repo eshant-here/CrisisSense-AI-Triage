@@ -34,6 +34,34 @@ const KNOWN_VERIFIED_LANDMARKS: Array<{ pattern: RegExp; coords: VerifiedCoordin
     coords: { latitude: 22.4989, longitude: 88.3714, displayName: "Jadavpur, Kolkata" },
   },
   {
+    pattern: /ballygunge/i,
+    coords: { latitude: 22.528, longitude: 88.3659, displayName: "Ballygunge, Kolkata" },
+  },
+  {
+    pattern: /guwahati/i,
+    coords: { latitude: 26.1445, longitude: 91.7362, displayName: "Guwahati, Assam" },
+  },
+  {
+    pattern: /silchar/i,
+    coords: { latitude: 24.8333, longitude: 92.7789, displayName: "Silchar, Assam" },
+  },
+  {
+    pattern: /kaziranga/i,
+    coords: { latitude: 26.5775, longitude: 93.1711, displayName: "Kaziranga, Assam" },
+  },
+  {
+    pattern: /dibrugarh/i,
+    coords: { latitude: 27.4728, longitude: 94.912, displayName: "Dibrugarh, Assam" },
+  },
+  {
+    pattern: /barpeta/i,
+    coords: { latitude: 26.3229, longitude: 91.0063, displayName: "Barpeta, Assam" },
+  },
+  {
+    pattern: /assam/i,
+    coords: { latitude: 26.2006, longitude: 92.9376, displayName: "Assam Region" },
+  },
+  {
     pattern: /patna/i,
     coords: { latitude: 25.5941, longitude: 85.1376, displayName: "Patna Central, Bihar" },
   },

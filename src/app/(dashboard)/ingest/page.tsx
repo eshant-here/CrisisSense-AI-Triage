@@ -11,6 +11,10 @@ type IntakeTab = "single" | "bulk" | "voice" | "replay";
 
 const STRESS_TEST_SCENARIOS = [
   {
+    label: "Assam Heavy Flood (Weather Check)",
+    text: "Silchar Assam me pichle 3 din se heavy baadh hai 8 log roof pe trapped hain, elder unconscious, rescue boat bhejo",
+  },
+  {
     label: "Hindi+EN Flood + PII",
     text: "Sector 5 Salt Lake pani chest level pe aa gaya 6 log terrace pe stranded, baby ko bukhar hai +919830011223",
   },
