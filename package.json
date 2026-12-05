@@ -5,7 +5,7 @@
   "description": "CrisisSense: AI Emergency Triage Command Center (Decision-Support Prototype)",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint src tests",
     "typecheck": "tsc --noEmit",
