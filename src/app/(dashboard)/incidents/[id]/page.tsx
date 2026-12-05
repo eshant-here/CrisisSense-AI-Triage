@@ -177,14 +177,16 @@ export default function IncidentDetailPage() {
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="primary"
-            disabled={mutating || detail.status === "REJECTED"}
-            isLoading={mutating}
-            onClick={() => handleAction("CONFIRM")}
-          >
-            Confirm
-          </Button>
+          {!(detail.verificationStatus === "CONFIRMED" && !detail.needsHumanVerification) && (
+            <Button
+              variant="primary"
+              disabled={mutating || detail.status === "REJECTED"}
+              isLoading={mutating}
+              onClick={() => handleAction("CONFIRM")}
+            >
+              Confirm
+            </Button>
+          )}
           <Button
             variant="secondary"
             disabled={mutating || detail.status === "REJECTED"}

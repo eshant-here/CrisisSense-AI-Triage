@@ -128,7 +128,11 @@ export default function LiveQueuePage() {
       } else if (key === "c") {
         e.preventDefault();
         const target = incidents[focusedIndex];
-        if (target && busyId !== target.id) {
+        if (
+          target &&
+          busyId !== target.id &&
+          !(target.verification_status === "CONFIRMED" && !target.needs_human_verification)
+        ) {
           void handleQuickAction(target, "CONFIRM");
         }
       }
@@ -383,6 +387,8 @@ export default function LiveQueuePage() {
           </div>
           {incidents.map((inc, idx) => {
             const isMutating = busyId === inc.id;
+            const isAlreadyConfirmed =
+              inc.verification_status === "CONFIRMED" && !inc.needs_human_verification;
             const isFocused = idx === focusedIndex;
             const displayLocation = inc.location_verified ?? inc.location_raw;
 
@@ -514,14 +520,16 @@ export default function LiveQueuePage() {
                     </Link>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      <Button
-                        variant="secondary"
-                        disabled={isMutating}
-                        isLoading={isMutating}
-                        onClick={() => handleQuickAction(inc, "CONFIRM")}
-                      >
-                        {t.queue.confirm}
-                      </Button>
+                      {!isAlreadyConfirmed && (
+                        <Button
+                          variant="secondary"
+                          disabled={isMutating}
+                          isLoading={isMutating}
+                          onClick={() => handleQuickAction(inc, "CONFIRM")}
+                        >
+                          {t.queue.confirm}
+                        </Button>
+                      )}
                       <Button
                         variant="secondary"
                         disabled={isMutating}
