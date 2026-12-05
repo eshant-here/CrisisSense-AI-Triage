@@ -22,6 +22,7 @@ import { useLocale } from "@/components/layout/LocaleProvider";
 import { getClientCsrfToken } from "@/lib/csrf";
 
 interface QueueIncident extends EditableIncident {
+  severity_score: number;
   status: string;
   verification_status: string;
   needs_human_verification: boolean;
@@ -395,7 +396,7 @@ export default function LiveQueuePage() {
                       </span>
                       <Badge tone="neutral">{inc.detected_language}</Badge>
                       <span className="font-mono-code text-xs" style={{ color: "var(--color-text-muted)" }}>
-                        Confidence: {Math.round(inc.confidence * 100)}%
+                        Severity: {inc.severity_score}/100 &bull; Confidence: {Math.round(inc.confidence * 100)}%
                       </span>
                       {inc.duplicate_count > 1 && (
                         <Badge tone="medium">

@@ -1,6 +1,7 @@
 import { db } from "@/server/db";
 import { AppError } from "@/server/security/errors";
 import { resolveVerifiedCoordinates } from "@/server/integrations/geocoder";
+import { computeLifeSafetySeverityScore } from "@/server/agents/prioritizer";
 import { URGENCY_RANK, UrgencyLevel, verifyIncidentSchema } from "@/lib/validators/triage";
 import { z } from "zod";
 
@@ -58,8 +59,7 @@ export async function listQueuedIncidents(params: {
           { needsHumanVerification: "desc" },
           { createdAt: "desc" },
         ],
-        skip,
-        take: pageSize,
+        take: 500,
         include: {
           rawMessages: {
             where: { deletedAt: null },
@@ -80,11 +80,43 @@ export async function listQueuedIncidents(params: {
       }),
     ]);
 
+  const enriched = items.map((inc) => {
+    const latestMaskedText = inc.rawMessages[0]?.maskedText ?? "";
+    const severityScore = computeLifeSafetySeverityScore({
+      urgency: inc.urgency as UrgencyLevel,
+      injuries: inc.injuriesSummary,
+      peopleCount: inc.peopleCount,
+      text: `${latestMaskedText} ${inc.reason}`,
+    });
+    return {
+      inc,
+      latestMaskedText,
+      severityScore,
+    };
+  });
+
+  // Sort by Urgency tier first, then Life-Safety Severity Score (never duplicateCount), then verification & recency
+  enriched.sort((a, b) => {
+    if (a.inc.urgencyRank !== b.inc.urgencyRank) {
+      return a.inc.urgencyRank - b.inc.urgencyRank;
+    }
+    if (a.severityScore !== b.severityScore) {
+      return b.severityScore - a.severityScore;
+    }
+    if (a.inc.needsHumanVerification !== b.inc.needsHumanVerification) {
+      return a.inc.needsHumanVerification ? -1 : 1;
+    }
+    return b.inc.createdAt.getTime() - a.inc.createdAt.getTime();
+  });
+
+  const paged = enriched.slice(skip, skip + pageSize);
+
   return {
-    data: items.map((inc) => ({
+    data: paged.map(({ inc, latestMaskedText, severityScore }) => ({
       id: inc.id,
       short_code: inc.shortCode,
       urgency: inc.urgency,
+      severity_score: severityScore,
       status: inc.status,
       verification_status: inc.verificationStatus,
       needs_human_verification: inc.needsHumanVerification,
@@ -101,7 +133,7 @@ export async function listQueuedIncidents(params: {
       reason: inc.reason,
       duplicate_count: inc.duplicateCount,
       is_fallback_generated: inc.isFallbackGenerated,
-      latest_masked_text: inc.rawMessages[0]?.maskedText ?? "",
+      latest_masked_text: latestMaskedText,
       injection_flagged: inc.rawMessages[0]?.injectionFlagged ?? false,
       created_at: inc.createdAt.toISOString(),
     })),
