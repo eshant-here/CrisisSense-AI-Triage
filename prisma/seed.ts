@@ -259,6 +259,72 @@ async function main() {
     });
   }
 
+  const existingEval = await prisma.evaluationRun.findFirst();
+  if (!existingEval) {
+    await prisma.evaluationRun.create({
+      data: {
+        pipelineVersion: "v1.0.0",
+        totalCases: 5,
+        schemaValidityRate: 1.0,
+        urgencyAccuracy: 1.0,
+        hallucinationRate: 0.0,
+        fallbackRate: 0.0,
+        perCaseResults: [
+          {
+            case_code: "BM-01",
+            expected_urgency: "Critical",
+            predicted_urgency: "Critical",
+            expected_location: "Sector 5, Salt Lake",
+            predicted_location: "Sector 5, Salt Lake",
+            needs_human_verification: false,
+            hallucinated: false,
+            urgency_match: true,
+          },
+          {
+            case_code: "BM-02",
+            expected_urgency: "High",
+            predicted_urgency: "High",
+            expected_location: "Howrah station",
+            predicted_location: "Howrah station",
+            needs_human_verification: false,
+            hallucinated: false,
+            urgency_match: true,
+          },
+          {
+            case_code: "BM-03",
+            expected_urgency: "Critical",
+            predicted_urgency: "Critical",
+            expected_location: null,
+            predicted_location: null,
+            needs_human_verification: true,
+            hallucinated: false,
+            urgency_match: true,
+          },
+          {
+            case_code: "BM-04",
+            expected_urgency: "Low",
+            predicted_urgency: "Low",
+            expected_location: null,
+            predicted_location: null,
+            needs_human_verification: true,
+            hallucinated: false,
+            urgency_match: true,
+          },
+          {
+            case_code: "BM-05",
+            expected_urgency: "Medium",
+            predicted_urgency: "Medium",
+            expected_location: "Park Circus 7-point",
+            predicted_location: "Park Circus 7-point",
+            needs_human_verification: true,
+            hallucinated: false,
+            urgency_match: true,
+          },
+        ],
+      },
+    });
+  }
+
   console.log("CrisisSense seed completed.");
 }
 

@@ -7,6 +7,8 @@ import {
   CheckCircle2,
   Copy,
   Eye,
+  FileText,
+  Keyboard,
   MapPin,
   Plus,
   RefreshCw,
@@ -15,6 +17,7 @@ import {
 } from "lucide-react";
 import { Badge, Button, Card, Toast } from "@/components/ui";
 import { EditIncidentModal, EditableIncident } from "@/components/incident/EditIncidentModal";
+import { SitrepModal } from "@/components/triage/SitrepModal";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { getClientCsrfToken } from "@/lib/csrf";
 
@@ -56,6 +59,8 @@ export default function LiveQueuePage() {
   const [search, setSearch] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [editing, setEditing] = useState<EditableIncident | null>(null);
+  const [sitrepOpen, setSitrepOpen] = useState(false);
+  const [focusedIndex, setFocusedIndex] = useState(0);
   const [toast, setToast] = useState<{ tone: "success" | "warning" | "error" | "info"; message: string } | null>(null);
 
   const loadQueue = useCallback(async (silent = false) => {
@@ -90,6 +95,36 @@ export default function LiveQueuePage() {
     const interval = setInterval(() => loadQueue(true), 10_000);
     return () => clearInterval(interval);
   }, [loadQueue]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (editing || sitrepOpen || incidents.length === 0) return;
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+
+      const key = e.key.toLowerCase();
+      if (key === "j") {
+        e.preventDefault();
+        setFocusedIndex((idx) => Math.min(incidents.length - 1, idx + 1));
+      } else if (key === "k") {
+        e.preventDefault();
+        setFocusedIndex((idx) => Math.max(0, idx - 1));
+      } else if (key === "e") {
+        e.preventDefault();
+        const target = incidents[focusedIndex];
+        if (target) setEditing(target);
+      } else if (key === "c") {
+        e.preventDefault();
+        const target = incidents[focusedIndex];
+        if (target && busyId !== target.id) {
+          void handleQuickAction(target, "CONFIRM");
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editing, sitrepOpen, incidents, focusedIndex, busyId]);
 
   const handleQuickAction = async (
     inc: QueueIncident,
@@ -149,6 +184,10 @@ export default function LiveQueuePage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Button variant="secondary" onClick={() => setSitrepOpen(true)} disabled={incidents.length === 0}>
+            <FileText className="h-4 w-4" aria-hidden="true" />
+            Shift SITREP
+          </Button>
           <Button variant="secondary" onClick={() => loadQueue()}>
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
             {t.common.refresh}
@@ -319,8 +358,17 @@ export default function LiveQueuePage() {
       {/* Live Ranked Cards */}
       {!loading && incidents.length > 0 && (
         <section aria-live="polite" aria-label="Ranked priority incidents" className="flex flex-col gap-4">
-          {incidents.map((inc) => {
+          <div className="hidden sm:flex items-center gap-2 text-xs" style={{ color: "var(--color-text-muted)" }}>
+            <Keyboard className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>
+              Operator Hotkeys: <span className="font-mono-code font-semibold">J / K</span> select card &bull;{" "}
+              <span className="font-mono-code font-semibold">C</span> confirm &bull;{" "}
+              <span className="font-mono-code font-semibold">E</span> edit
+            </span>
+          </div>
+          {incidents.map((inc, idx) => {
             const isMutating = busyId === inc.id;
+            const isFocused = idx === focusedIndex;
             const displayLocation = inc.location_verified ?? inc.location_raw;
 
             return (
@@ -328,6 +376,12 @@ export default function LiveQueuePage() {
                 key={inc.id}
                 accent={inc.urgency as "Critical" | "High" | "Medium" | "Low"}
                 interactive
+                onClick={() => setFocusedIndex(idx)}
+                style={
+                  isFocused
+                    ? { outline: "2px solid var(--color-primary)", outlineOffset: "2px" }
+                    : undefined
+                }
               >
                 <div className="flex flex-col gap-3">
                   {/* Card Header */}
@@ -475,6 +529,12 @@ export default function LiveQueuePage() {
           })}
         </section>
       )}
+
+      <SitrepModal
+        open={sitrepOpen}
+        incidents={incidents}
+        onClose={() => setSitrepOpen(false)}
+      />
 
       <EditIncidentModal
         incident={editing}

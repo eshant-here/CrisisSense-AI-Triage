@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { X } from "lucide-react";
+import { Check, Copy, PhoneCall, X } from "lucide-react";
 import { Button, Input } from "@/components/ui";
 import { getClientCsrfToken } from "@/lib/csrf";
 
@@ -31,6 +31,14 @@ export function EditIncidentModal({ incident, onClose, onSaved }: EditIncidentMo
   const [operatorNote, setOperatorNote] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [scriptLang, setScriptLang] = useState<"en" | "hi" | "bn">("hi");
+  const [copiedScript, setCopiedScript] = useState(false);
+
+  const callbackScripts: Record<"en" | "hi" | "bn", string> = {
+    en: `Crisis Control Room callback for ${incident?.short_code ?? ""}: Please confirm your exact street/landmark, number of people stranded, and any urgent medical injuries.`,
+    hi: `क्राइसिस कंट्रोल रूम से कॉल (${incident?.short_code ?? ""}): कृपया अपना सटीक स्थान/लैंडमार्क, फंसे लोगों की संख्या और किसी चोट या मेडिकल इमरजेंसी की पुष्टि करें।`,
+    bn: `ক্রাইসিস কন্ট্রোল রুম থেকে কল (${incident?.short_code ?? ""}): অনুগ্রহ করে আপনার সঠিক অবস্থান/ল্যান্ডমার্ক, আটকে পড়া মানুষের সংখ্যা এবং জরুরি আঘাতের তথ্য নিশ্চিত করুন।`,
+  };
 
   useEffect(() => {
     if (!incident) return;
@@ -219,6 +227,57 @@ export function EditIncidentModal({ incident, onClose, onSaved }: EditIncidentMo
             placeholder="e.g., Caller confirmed landmark via callback"
             disabled={isSaving}
           />
+
+          {/* Multilingual Callback Verification Script */}
+          <div
+            className="rounded-[var(--radius-md)] border p-3 text-xs"
+            style={{
+              backgroundColor: "var(--color-surface-subtle)",
+              borderColor: "var(--color-border)",
+            }}
+          >
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-semibold" style={{ color: "var(--color-text)" }}>
+                <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
+                Callback Verification Script
+              </span>
+              <div className="flex items-center gap-1">
+                {(["en", "hi", "bn"] as const).map((lang) => (
+                  <button
+                    key={lang}
+                    type="button"
+                    onClick={() => setScriptLang(lang)}
+                    className="rounded-[var(--radius-sm)] border px-2 py-0.5 text-[11px] font-semibold uppercase"
+                    style={{
+                      backgroundColor: scriptLang === lang ? "var(--color-primary)" : "var(--color-surface)",
+                      borderColor: "var(--color-border)",
+                      color: scriptLang === lang ? "#F8FAFC" : "var(--color-text-muted)",
+                    }}
+                  >
+                    {lang}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await navigator.clipboard.writeText(callbackScripts[scriptLang]);
+                    setCopiedScript(true);
+                    setTimeout(() => setCopiedScript(false), 1500);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border px-2 py-0.5 text-[11px] font-semibold"
+                  style={{
+                    backgroundColor: "var(--color-surface)",
+                    borderColor: "var(--color-border)",
+                    color: "var(--color-text)",
+                  }}
+                >
+                  {copiedScript ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                  {copiedScript ? "Copied" : "Copy"}
+                </button>
+              </div>
+            </div>
+            <p style={{ color: "var(--color-text-muted)" }}>{callbackScripts[scriptLang]}</p>
+          </div>
 
           <div className="mt-2 flex flex-wrap justify-end gap-2">
             <Button variant="secondary" onClick={onClose} disabled={isSaving}>
