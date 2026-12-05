@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { LocateFixed, MapPin, Minus, Plus } from "lucide-react";
+import { Building2, Layers, LocateFixed, MapPin, Minus, Plus } from "lucide-react";
 import { Badge } from "@/components/ui";
+
+export type MapLayerMode = "street" | "satellite" | "nasa_daily";
 
 export interface MapPinIncident {
   id: string;
@@ -16,10 +18,20 @@ export interface MapPinIncident {
   duplicate_count: number;
 }
 
+export interface MapNearbyFacility {
+  id: string;
+  name: string;
+  category: string;
+  latitude: number;
+  longitude: number;
+  distance_km: number;
+}
+
 interface VerifiedIncidentMapProps {
   incidents: MapPinIncident[];
   selected: MapPinIncident | null;
   onSelect: (item: MapPinIncident) => void;
+  facilities?: MapNearbyFacility[];
 }
 
 const URGENCY_COLOR: Record<string, string> = {
@@ -30,6 +42,21 @@ const URGENCY_COLOR: Record<string, string> = {
 };
 
 const TILE_SIZE = 256;
+
+function getYesterdayUtcDate(): string {
+  const d = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  return d.toISOString().slice(0, 10);
+}
+
+function getTileUrl(layer: MapLayerMode, z: number, tx: number, ty: number, nasaDate: string): string {
+  if (layer === "satellite") {
+    return `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${ty}/${tx}`;
+  }
+  if (layer === "nasa_daily") {
+    return `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Terra_CorrectedReflectance_TrueColor/default/${nasaDate}/GoogleMapsCompatible_Level9/${z}/${ty}/${tx}.jpg`;
+  }
+  return `https://tile.openstreetmap.org/${z}/${tx}/${ty}.png`;
+}
 
 function latLonToWorldPx(lat: number, lon: number, zoom: number): { x: number; y: number } {
   const scale = TILE_SIZE * Math.pow(2, zoom);
@@ -49,14 +76,21 @@ function worldPxToLatLon(x: number, y: number, zoom: number): { lat: number; lon
   return { lat, lon };
 }
 
+function metersPerPixel(lat: number, zoom: number): number {
+  return (156543.03392 * Math.cos((lat * Math.PI) / 180)) / Math.pow(2, zoom);
+}
+
 export function VerifiedIncidentMap({
   incidents,
   selected,
   onSelect,
+  facilities = [],
 }: VerifiedIncidentMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const [size, setSize] = useState({ width: 720, height: 420 });
-  const [zoom, setZoom] = useState(13);
+  const [size, setSize] = useState({ width: 720, height: 440 });
+  const [layer, setLayer] = useState<MapLayerMode>("street");
+  const [zoom, setZoom] = useState(14);
+  const [showRadius, setShowRadius] = useState(true);
   const [center, setCenter] = useState<{ lat: number; lon: number }>({
     lat: selected?.latitude ?? incidents[0]?.latitude ?? 22.5735,
     lon: selected?.longitude ?? incidents[0]?.longitude ?? 88.4331,
@@ -64,6 +98,9 @@ export function VerifiedIncidentMap({
   const [dragStart, setDragStart] = useState<{ x: number; y: number; cx: number; cy: number } | null>(
     null
   );
+
+  const nasaDate = getYesterdayUtcDate();
+  const maxZoom = layer === "nasa_daily" ? 9 : 17;
 
   useEffect(() => {
     if (selected) {
@@ -77,7 +114,7 @@ export function VerifiedIncidentMap({
     const updateSize = () => {
       setSize({
         width: el.clientWidth || 720,
-        height: el.clientHeight || 420,
+        height: el.clientHeight || 440,
       });
     };
     updateSize();
@@ -85,6 +122,17 @@ export function VerifiedIncidentMap({
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+
+  const switchLayer = (nextLayer: MapLayerMode) => {
+    setLayer(nextLayer);
+    if (nextLayer === "nasa_daily") {
+      setZoom((z) => Math.min(9, z));
+    } else if (nextLayer === "satellite") {
+      setZoom((z) => Math.max(14, Math.min(17, z)));
+    } else {
+      setZoom((z) => (z < 11 ? 14 : z));
+    }
+  };
 
   const centerWorld = latLonToWorldPx(center.lat, center.lon, zoom);
   const maxTileIndex = Math.pow(2, zoom) - 1;
@@ -134,176 +182,329 @@ export function VerifiedIncidentMap({
     const target = selected ?? incidents[0];
     if (target) {
       setCenter({ lat: target.latitude, lon: target.longitude });
-      setZoom(13);
+      setZoom(layer === "nasa_daily" ? 9 : 14);
     }
   };
 
+  // Compute 1 km and 2 km pixel radii centered on selected pin
+  const selectedPx = selected ? latLonToWorldPx(selected.latitude, selected.longitude, zoom) : null;
+  const selectedLeft = selectedPx ? size.width / 2 + (selectedPx.x - centerWorld.x) : 0;
+  const selectedTop = selectedPx ? size.height / 2 + (selectedPx.y - centerWorld.y) : 0;
+  const mpp = selected ? metersPerPixel(selected.latitude, zoom) : 10;
+  const r1km = Math.round(1000 / mpp);
+  const r2km = Math.round(2000 / mpp);
+
   return (
-    <div
-      ref={containerRef}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerLeave={handlePointerUp}
-      className="relative h-[430px] w-full select-none overflow-hidden rounded-[var(--radius-md)] border"
-      style={{
-        backgroundColor: "var(--color-surface-subtle)",
-        borderColor: "var(--color-border)",
-        cursor: dragStart ? "grabbing" : "grab",
-        touchAction: "none",
-      }}
-      role="region"
-      aria-label="Interactive OpenStreetMap of verified incidents"
-    >
-      {/* Subtle coordinate fallback grid behind tiles */}
-      <div
-        className="pointer-events-none absolute inset-0 opacity-25"
-        style={{
-          backgroundImage:
-            "linear-gradient(to right, var(--color-border) 1px, transparent 1px), linear-gradient(to bottom, var(--color-border) 1px, transparent 1px)",
-          backgroundSize: "48px 48px",
-        }}
-      />
-
-      {/* OpenStreetMap Slippy Tiles */}
-      {tiles.map((tile) => (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          key={`${zoom}-${tile.tx}-${tile.ty}-${Math.round(tile.left)}`}
-          src={`https://tile.openstreetmap.org/${zoom}/${tile.tx}/${tile.ty}.png`}
-          alt=""
-          draggable={false}
-          onError={(e) => {
-            (e.currentTarget as HTMLImageElement).style.display = "none";
-          }}
-          className="pointer-events-none absolute h-[256px] w-[256px] max-w-none"
+    <div className="flex flex-col gap-3">
+      {/* Layer & Radius Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div
+          role="group"
+          aria-label="Map imagery layer"
+          className="inline-flex items-center gap-1 rounded-[var(--radius-md)] border p-1"
           style={{
-            left: `${tile.left}px`,
-            top: `${tile.top}px`,
+            backgroundColor: "var(--color-surface-subtle)",
+            borderColor: "var(--color-border)",
           }}
-        />
-      ))}
-
-      {/* Verified Incident Pins */}
-      {incidents.map((item) => {
-        const pt = latLonToWorldPx(item.latitude, item.longitude, zoom);
-        const left = size.width / 2 + (pt.x - centerWorld.x);
-        const top = size.height / 2 + (pt.y - centerWorld.y);
-        const isSelected = selected?.id === item.id;
-        const pinColor = URGENCY_COLOR[item.urgency] ?? "var(--color-primary)";
-
-        return (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => {
-              onSelect(item);
-              setCenter({ lat: item.latitude, lon: item.longitude });
-            }}
-            aria-label={`${item.short_code} ${item.location_verified}`}
-            className="absolute z-10 -translate-x-1/2 -translate-y-full transition-transform hover:scale-110"
-            style={{ left: `${left}px`, top: `${top}px` }}
-          >
-            <div className="flex flex-col items-center">
-              <span
-                className="font-mono-code mb-1 rounded-[var(--radius-sm)] border px-1.5 py-0.5 text-[11px] font-bold shadow"
+        >
+          <Layers className="ml-1.5 mr-1 h-3.5 w-3.5" style={{ color: "var(--color-text-muted)" }} aria-hidden="true" />
+          {(
+            [
+              { id: "street", label: "Street (OSM)" },
+              { id: "satellite", label: "Satellite (High-Res)" },
+              { id: "nasa_daily", label: "NASA Daily" },
+            ] as const
+          ).map((item) => {
+            const active = layer === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => switchLayer(item.id)}
+                aria-pressed={active}
+                className="rounded-[var(--radius-sm)] px-2.5 py-1 text-xs font-semibold transition-colors"
                 style={{
-                  backgroundColor: "var(--color-surface)",
-                  borderColor: isSelected ? "var(--color-primary)" : "var(--color-border)",
-                  color: "var(--color-text)",
+                  backgroundColor: active ? "var(--color-primary)" : "transparent",
+                  color: active ? "#F8FAFC" : "var(--color-text-muted)",
                 }}
               >
-                {item.short_code}
-              </span>
-              <span
-                className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-white shadow-md"
-                style={{
-                  backgroundColor: pinColor,
-                  outline: isSelected ? "3px solid var(--color-primary)" : "none",
-                }}
-              >
-                <MapPin className="h-4 w-4 text-white" aria-hidden="true" />
-              </span>
-            </div>
-          </button>
-        );
-      })}
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
 
-      {/* Map Controls */}
-      <div className="absolute right-3 top-3 z-20 flex flex-col gap-1.5">
         <button
           type="button"
-          onClick={() => setZoom((z) => Math.min(17, z + 1))}
-          aria-label="Zoom in"
-          className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] border shadow-sm"
+          onClick={() => setShowRadius((v) => !v)}
+          aria-pressed={showRadius}
+          className="rounded-[var(--radius-md)] border px-3 py-1.5 text-xs font-semibold"
           style={{
-            backgroundColor: "var(--color-surface)",
-            borderColor: "var(--color-border)",
-            color: "var(--color-text)",
+            backgroundColor: showRadius ? "var(--color-surface-subtle)" : "transparent",
+            borderColor: showRadius ? "var(--color-primary)" : "var(--color-border)",
+            color: showRadius ? "var(--color-primary)" : "var(--color-text-muted)",
           }}
         >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          onClick={() => setZoom((z) => Math.max(5, z - 1))}
-          aria-label="Zoom out"
-          className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] border shadow-sm"
-          style={{
-            backgroundColor: "var(--color-surface)",
-            borderColor: "var(--color-border)",
-            color: "var(--color-text)",
-          }}
-        >
-          <Minus className="h-4 w-4" aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          onClick={recenter}
-          aria-label="Center on selected incident"
-          className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] border shadow-sm"
-          style={{
-            backgroundColor: "var(--color-surface)",
-            borderColor: "var(--color-border)",
-            color: "var(--color-text)",
-          }}
-        >
-          <LocateFixed className="h-4 w-4" aria-hidden="true" />
+          {showRadius ? "1–2 km Rescue Rings: ON" : "1–2 km Rescue Rings: OFF"}
         </button>
       </div>
 
-      {/* Selected Pin Card Overlay */}
-      {selected && (
+      {/* Layer Context Note */}
+      {layer !== "street" && (
         <div
-          className="absolute bottom-3 left-3 z-20 max-w-xs rounded-[var(--radius-md)] border p-3 text-xs"
+          className="rounded-[var(--radius-md)] border px-3 py-1.5 text-xs font-medium"
           style={{
-            backgroundColor: "var(--color-surface)",
+            backgroundColor: "var(--color-surface-subtle)",
             borderColor: "var(--color-border)",
-            boxShadow: "var(--shadow-md)",
+            color: "var(--color-text-muted)",
           }}
         >
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-mono-code font-bold">{selected.short_code}</span>
-            <Badge tone={selected.urgency.toLowerCase() as "critical" | "high" | "medium" | "low"}>
-              {selected.urgency}
-            </Badge>
-          </div>
-          <p className="mt-1 font-semibold">{selected.location_verified}</p>
-          <p className="mt-1" style={{ color: "var(--color-text-muted)" }}>
-            {selected.reason}
-          </p>
+          {layer === "satellite"
+            ? "Satellite Reference (Esri World Imagery): High-resolution terrain/buildings for 1–2 km rescue routing. Pre-disaster imagery — verify live flood depth in field."
+            : `NASA GIBS Daily MODIS (${nasaDate}): Near-real-time regional optical pass (250m resolution, max zoom 9). Thick storm clouds may obscure ground.`}
         </div>
       )}
 
-      {/* OpenStreetMap Attribution */}
+      {/* Map Viewport */}
       <div
-        className="pointer-events-auto absolute bottom-2 right-2 z-20 rounded px-1.5 py-0.5 text-[10px]"
+        ref={containerRef}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerLeave={handlePointerUp}
+        className="relative h-[440px] w-full select-none overflow-hidden rounded-[var(--radius-md)] border"
         style={{
-          backgroundColor: "var(--color-surface)",
-          color: "var(--color-text-muted)",
+          backgroundColor: "var(--color-surface-subtle)",
+          borderColor: "var(--color-border)",
+          cursor: dragStart ? "grabbing" : "grab",
+          touchAction: "none",
         }}
+        role="region"
+        aria-label="Interactive verified incidents map"
       >
-        &copy; OpenStreetMap contributors | z={zoom}
+        {/* Subtle coordinate fallback grid behind tiles */}
+        <div
+          className="pointer-events-none absolute inset-0 opacity-25"
+          style={{
+            backgroundImage:
+              "linear-gradient(to right, var(--color-border) 1px, transparent 1px), linear-gradient(to bottom, var(--color-border) 1px, transparent 1px)",
+            backgroundSize: "48px 48px",
+          }}
+        />
+
+        {/* Map Tiles */}
+        {tiles.map((tile) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            key={`${layer}-${zoom}-${tile.tx}-${tile.ty}-${Math.round(tile.left)}`}
+            src={getTileUrl(layer, zoom, tile.tx, tile.ty, nasaDate)}
+            alt=""
+            draggable={false}
+            onError={(e) => {
+              (e.currentTarget as HTMLImageElement).style.display = "none";
+            }}
+            className="pointer-events-none absolute h-[256px] w-[256px] max-w-none"
+            style={{
+              left: `${tile.left}px`,
+              top: `${tile.top}px`,
+            }}
+          />
+        ))}
+
+        {/* 1 km & 2 km Concentric Rescue Radius Overlay */}
+        {showRadius && selected && r2km >= 16 && (
+          <svg
+            className="pointer-events-none absolute inset-0 h-full w-full"
+            aria-hidden="true"
+          >
+            <circle
+              cx={selectedLeft}
+              cy={selectedTop}
+              r={r2km}
+              fill="rgba(59, 130, 246, 0.08)"
+              stroke="#3B82F6"
+              strokeWidth="1.5"
+              strokeDasharray="6 4"
+            />
+            <circle
+              cx={selectedLeft}
+              cy={selectedTop}
+              r={r1km}
+              fill="rgba(239, 68, 68, 0.08)"
+              stroke="#EF4444"
+              strokeWidth="1.5"
+              strokeDasharray="4 3"
+            />
+            <text
+              x={selectedLeft + 6}
+              y={selectedTop - r1km + 12}
+              fontSize="11"
+              fontWeight="700"
+              fill="#EF4444"
+            >
+              1 km
+            </text>
+            <text
+              x={selectedLeft + 6}
+              y={selectedTop - r2km + 12}
+              fontSize="11"
+              fontWeight="700"
+              fill="#3B82F6"
+            >
+              2 km
+            </text>
+          </svg>
+        )}
+
+        {/* Nearby Emergency Facilities (<= 2 km) */}
+        {facilities.map((fac) => {
+          const pt = latLonToWorldPx(fac.latitude, fac.longitude, zoom);
+          const left = size.width / 2 + (pt.x - centerWorld.x);
+          const top = size.height / 2 + (pt.y - centerWorld.y);
+
+          return (
+            <div
+              key={fac.id}
+              title={`${fac.name} (${fac.category}, ${fac.distance_km} km)`}
+              className="pointer-events-auto absolute z-10 -translate-x-1/2 -translate-y-1/2"
+              style={{ left: `${left}px`, top: `${top}px` }}
+            >
+              <span
+                className="flex h-6 w-6 items-center justify-center rounded-full border border-white shadow"
+                style={{ backgroundColor: "var(--color-success)" }}
+              >
+                <Building2 className="h-3.5 w-3.5 text-white" aria-hidden="true" />
+              </span>
+            </div>
+          );
+        })}
+
+        {/* Verified Incident Pins */}
+        {incidents.map((item) => {
+          const pt = latLonToWorldPx(item.latitude, item.longitude, zoom);
+          const left = size.width / 2 + (pt.x - centerWorld.x);
+          const top = size.height / 2 + (pt.y - centerWorld.y);
+          const isSelected = selected?.id === item.id;
+          const pinColor = URGENCY_COLOR[item.urgency] ?? "var(--color-primary)";
+
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                onSelect(item);
+                setCenter({ lat: item.latitude, lon: item.longitude });
+              }}
+              aria-label={`${item.short_code} ${item.location_verified}`}
+              className="absolute z-10 -translate-x-1/2 -translate-y-full transition-transform hover:scale-110"
+              style={{ left: `${left}px`, top: `${top}px` }}
+            >
+              <div className="flex flex-col items-center">
+                <span
+                  className="font-mono-code mb-1 rounded-[var(--radius-sm)] border px-1.5 py-0.5 text-[11px] font-bold shadow"
+                  style={{
+                    backgroundColor: "var(--color-surface)",
+                    borderColor: isSelected ? "var(--color-primary)" : "var(--color-border)",
+                    color: "var(--color-text)",
+                  }}
+                >
+                  {item.short_code}
+                </span>
+                <span
+                  className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-white shadow-md"
+                  style={{
+                    backgroundColor: pinColor,
+                    outline: isSelected ? "3px solid var(--color-primary)" : "none",
+                  }}
+                >
+                  <MapPin className="h-4 w-4 text-white" aria-hidden="true" />
+                </span>
+              </div>
+            </button>
+          );
+        })}
+
+        {/* Map Controls */}
+        <div className="absolute right-3 top-3 z-20 flex flex-col gap-1.5">
+          <button
+            type="button"
+            onClick={() => setZoom((z) => Math.min(maxZoom, z + 1))}
+            aria-label="Zoom in"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] border shadow-sm"
+            style={{
+              backgroundColor: "var(--color-surface)",
+              borderColor: "var(--color-border)",
+              color: "var(--color-text)",
+            }}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setZoom((z) => Math.max(5, z - 1))}
+            aria-label="Zoom out"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] border shadow-sm"
+            style={{
+              backgroundColor: "var(--color-surface)",
+              borderColor: "var(--color-border)",
+              color: "var(--color-text)",
+            }}
+          >
+            <Minus className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={recenter}
+            aria-label="Center on selected incident"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] border shadow-sm"
+            style={{
+              backgroundColor: "var(--color-surface)",
+              borderColor: "var(--color-border)",
+              color: "var(--color-text)",
+            }}
+          >
+            <LocateFixed className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+
+        {/* Selected Pin Card Overlay */}
+        {selected && (
+          <div
+            className="absolute bottom-3 left-3 z-20 max-w-xs rounded-[var(--radius-md)] border p-3 text-xs"
+            style={{
+              backgroundColor: "var(--color-surface)",
+              borderColor: "var(--color-border)",
+              boxShadow: "var(--shadow-md)",
+            }}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono-code font-bold">{selected.short_code}</span>
+              <Badge tone={selected.urgency.toLowerCase() as "critical" | "high" | "medium" | "low"}>
+                {selected.urgency}
+              </Badge>
+            </div>
+            <p className="mt-1 font-semibold">{selected.location_verified}</p>
+            <p className="mt-1" style={{ color: "var(--color-text-muted)" }}>
+              {selected.reason}
+            </p>
+          </div>
+        )}
+
+        {/* Attribution */}
+        <div
+          className="pointer-events-auto absolute bottom-2 right-2 z-20 rounded px-1.5 py-0.5 text-[10px]"
+          style={{
+            backgroundColor: "var(--color-surface)",
+            color: "var(--color-text-muted)",
+          }}
+        >
+          {layer === "satellite"
+            ? "Esri World Imagery"
+            : layer === "nasa_daily"
+              ? "NASA GIBS MODIS"
+              : "© OpenStreetMap"}{" "}
+          | z={zoom}
+        </div>
       </div>
     </div>
   );
