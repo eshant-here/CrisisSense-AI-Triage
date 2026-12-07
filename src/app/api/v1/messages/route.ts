@@ -1,24 +1,28 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/server/db";
+import { messagesQuerySchema } from "@/lib/validators/triage";
 import { requireAuth } from "@/server/security/auth";
 import { createRequestId, errorResponse } from "@/server/security/errors";
-import { enforceRateLimit } from "@/server/security/rate-limit";
+import { enforceRateLimit, withRateLimitHeaders } from "@/server/security/rate-limit";
 
 export async function GET(request: NextRequest) {
   const requestId = createRequestId();
   try {
     const user = await requireAuth();
-    enforceRateLimit(`read:messages:${user.sub}`, 180);
+    const rl = enforceRateLimit(`read:messages:${user.sub}`, 180);
+    const sp = request.nextUrl.searchParams;
 
-    const incidentId = request.nextUrl.searchParams.get("incident_id") ?? undefined;
-    const batchId = request.nextUrl.searchParams.get("batch_id") ?? undefined;
-    const page = Math.max(1, Number(request.nextUrl.searchParams.get("page") ?? "1"));
-    const pageSize = Math.min(100, Math.max(1, Number(request.nextUrl.searchParams.get("page_size") ?? "20")));
+    const query = messagesQuerySchema.parse({
+      incident_id: sp.get("incident_id") || undefined,
+      batch_id: sp.get("batch_id") || undefined,
+      page: sp.get("page") ?? undefined,
+      page_size: sp.get("page_size") ?? undefined,
+    });
 
     const where = {
       deletedAt: null,
-      ...(incidentId ? { incidentId } : {}),
-      ...(batchId ? { batchId } : {}),
+      ...(query.incident_id ? { incidentId: query.incident_id } : {}),
+      ...(query.batch_id ? { batchId: query.batch_id } : {}),
     };
 
     const [totalItems, items] = await Promise.all([
@@ -26,8 +30,8 @@ export async function GET(request: NextRequest) {
       db.rawMessage.findMany({
         where,
         orderBy: { createdAt: "desc" },
-        skip: (page - 1) * pageSize,
-        take: pageSize,
+        skip: (query.page - 1) * query.page_size,
+        take: query.page_size,
         select: {
           id: true,
           incidentId: true,
@@ -43,15 +47,18 @@ export async function GET(request: NextRequest) {
       }),
     ]);
 
-    return NextResponse.json({
-      data: items,
-      meta: {
-        page,
-        page_size: pageSize,
-        total_items: totalItems,
-        total_pages: Math.max(1, Math.ceil(totalItems / pageSize)),
-      },
-    });
+    return withRateLimitHeaders(
+      NextResponse.json({
+        data: items,
+        meta: {
+          page: query.page,
+          page_size: query.page_size,
+          total_items: totalItems,
+          total_pages: Math.max(1, Math.ceil(totalItems / query.page_size)),
+        },
+      }),
+      rl
+    );
   } catch (err) {
     return errorResponse(err, requestId);
   }

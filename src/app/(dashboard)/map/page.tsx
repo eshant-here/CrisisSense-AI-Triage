@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, Building2, MapPin, Radio } from "lucide-react";
 import { Badge, Card } from "@/components/ui";
+import { apiFetch } from "@/lib/csrf";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import {
   MapNearbyFacility,
@@ -32,7 +33,7 @@ export default function VerifiedMapPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/v1/map/incidents")
+    apiFetch("/api/v1/map/incidents")
       .then(async (res) => {
         const json = await res.json();
         if (!res.ok) {
@@ -61,7 +62,7 @@ export default function VerifiedMapPage() {
 
     let active = true;
     setLoadingNearby(true);
-    fetch(`/api/v1/map/nearby?incident_id=${encodeURIComponent(selected.id)}`)
+    apiFetch(`/api/v1/map/nearby?incident_id=${encodeURIComponent(selected.id)}`)
       .then(async (res) => {
         if (!res.ok) {
           if (active) {

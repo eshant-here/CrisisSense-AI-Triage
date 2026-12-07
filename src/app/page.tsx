@@ -20,7 +20,7 @@ import { EditIncidentModal, EditableIncident } from "@/components/incident/EditI
 import { SitrepModal } from "@/components/triage/SitrepModal";
 import { EarlyWarningStrip, EarlyWarningZone } from "@/components/triage/EarlyWarningStrip";
 import { useLocale } from "@/components/layout/LocaleProvider";
-import { getClientCsrfToken } from "@/lib/csrf";
+import { apiFetch } from "@/lib/csrf";
 
 interface QueueIncident extends EditableIncident {
   severity_score: number;
@@ -59,12 +59,20 @@ export default function LiveQueuePage() {
   const [urgencyFilter, setUrgencyFilter] = useState("");
   const [reviewFilter, setReviewFilter] = useState("");
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [editing, setEditing] = useState<EditableIncident | null>(null);
   const [sitrepOpen, setSitrepOpen] = useState(false);
   const [earlyZones, setEarlyZones] = useState<EarlyWarningZone[]>([]);
   const [focusedIndex, setFocusedIndex] = useState(0);
   const [toast, setToast] = useState<{ tone: "success" | "warning" | "error" | "info"; message: string } | null>(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   const loadQueue = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
@@ -73,10 +81,10 @@ export default function LiveQueuePage() {
       const params = new URLSearchParams();
       if (urgencyFilter) params.set("urgency", urgencyFilter);
       if (reviewFilter) params.set("needs_human_verification", reviewFilter);
-      if (search.trim()) params.set("search", search.trim());
+      if (debouncedSearch) params.set("search", debouncedSearch);
       params.set("page_size", "50");
 
-      const res = await fetch(`/api/v1/incidents?${params.toString()}`);
+      const res = await apiFetch(`/api/v1/incidents?${params.toString()}`);
       const json = await res.json();
       if (!res.ok) {
         setError(json.error?.message ?? "Failed to load priority queue.");
@@ -87,7 +95,7 @@ export default function LiveQueuePage() {
       setIncidents(json.data ?? []);
       if (json.summary) setSummary(json.summary);
 
-      fetch("/api/v1/early-warning")
+      apiFetch("/api/v1/early-warning")
         .then(async (ewRes) => {
           if (!ewRes.ok) return;
           const ewJson = await ewRes.json();
@@ -100,12 +108,25 @@ export default function LiveQueuePage() {
       setError("Network error while refreshing triage queue.");
       setLoading(false);
     }
-  }, [urgencyFilter, reviewFilter, search]);
+  }, [urgencyFilter, reviewFilter, debouncedSearch]);
 
   useEffect(() => {
     loadQueue();
-    const interval = setInterval(() => loadQueue(true), 10_000);
-    return () => clearInterval(interval);
+    const interval = setInterval(() => {
+      if (typeof document === "undefined" || !document.hidden) {
+        void loadQueue(true);
+      }
+    }, 10_000);
+    const onVisibilityChange = () => {
+      if (!document.hidden) {
+        void loadQueue(true);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
   }, [loadQueue]);
 
   useEffect(() => {
@@ -148,11 +169,10 @@ export default function LiveQueuePage() {
   ) => {
     setBusyId(inc.id);
     try {
-      const res = await fetch(`/api/v1/incidents/${inc.id}/verify`, {
+      const res = await apiFetch(`/api/v1/incidents/${inc.id}/verify`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-CSRF-Token": getClientCsrfToken(),
         },
         body: JSON.stringify({
           action_type: actionType,

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { bulkTriageRequestSchema } from "@/lib/validators/triage";
 import { requireAuth, verifyCsrfHeader } from "@/server/security/auth";
 import { AppError, createRequestId, errorResponse } from "@/server/security/errors";
-import { enforceRateLimit } from "@/server/security/rate-limit";
+import { enforceRateLimitDistributed, withRateLimitHeaders } from "@/server/security/rate-limit";
 import { ingestBulkMessages } from "@/server/services/triage.service";
 
 export async function POST(request: Request) {
@@ -10,7 +10,7 @@ export async function POST(request: Request) {
   try {
     const user = await requireAuth(["OPERATOR", "SUPERVISOR", "ADMIN"]);
     await verifyCsrfHeader(request);
-    enforceRateLimit(`triage:bulk:${user.sub}`, 10);
+    const rl = await enforceRateLimitDistributed(`triage:bulk:${user.sub}`, 10);
 
     const body = await request.json();
     if (Array.isArray(body?.messages) && body.messages.length > 50) {
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
       userId: user.sub,
     });
 
-    return NextResponse.json({ data: result }, { status: 201 });
+    return withRateLimitHeaders(NextResponse.json({ data: result }, { status: 201 }), rl);
   } catch (err) {
     return errorResponse(err, requestId);
   }

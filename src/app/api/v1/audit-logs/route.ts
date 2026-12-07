@@ -1,27 +1,31 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/server/db";
+import { auditLogsQuerySchema } from "@/lib/validators/triage";
 import { requireAuth } from "@/server/security/auth";
 import { createRequestId, errorResponse } from "@/server/security/errors";
-import { enforceRateLimit } from "@/server/security/rate-limit";
+import { enforceRateLimit, withRateLimitHeaders } from "@/server/security/rate-limit";
 
 export async function GET(request: NextRequest) {
   const requestId = createRequestId();
   try {
     const user = await requireAuth(["SUPERVISOR", "AUDITOR", "ADMIN"]);
-    enforceRateLimit(`read:audit:${user.sub}`, 180);
-    const actionType = request.nextUrl.searchParams.get("action_type") ?? undefined;
-    const page = Math.max(1, Number(request.nextUrl.searchParams.get("page") ?? "1"));
-    const pageSize = Math.min(100, Math.max(1, Number(request.nextUrl.searchParams.get("page_size") ?? "25")));
+    const rl = enforceRateLimit(`read:audit:${user.sub}`, 180);
+    const sp = request.nextUrl.searchParams;
+    const query = auditLogsQuerySchema.parse({
+      action_type: sp.get("action_type") || undefined,
+      page: sp.get("page") ?? undefined,
+      page_size: sp.get("page_size") ?? undefined,
+    });
 
-    const where = actionType ? { actionType } : {};
+    const where = query.action_type ? { actionType: query.action_type } : {};
 
     const [totalItems, logs] = await Promise.all([
       db.verificationAction.count({ where }),
       db.verificationAction.findMany({
         where,
         orderBy: { createdAt: "desc" },
-        skip: (page - 1) * pageSize,
-        take: pageSize,
+        skip: (query.page - 1) * query.page_size,
+        take: query.page_size,
         include: {
           actor: { select: { id: true, fullName: true, role: true, email: true } },
           incident: { select: { id: true, shortCode: true, urgency: true } },
@@ -29,15 +33,18 @@ export async function GET(request: NextRequest) {
       }),
     ]);
 
-    return NextResponse.json({
-      data: logs,
-      meta: {
-        page,
-        page_size: pageSize,
-        total_items: totalItems,
-        total_pages: Math.max(1, Math.ceil(totalItems / pageSize)),
-      },
-    });
+    return withRateLimitHeaders(
+      NextResponse.json({
+        data: logs,
+        meta: {
+          page: query.page,
+          page_size: query.page_size,
+          total_items: totalItems,
+          total_pages: Math.max(1, Math.ceil(totalItems / query.page_size)),
+        },
+      }),
+      rl
+    );
   } catch (err) {
     return errorResponse(err, requestId);
   }

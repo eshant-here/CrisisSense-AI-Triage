@@ -3,12 +3,12 @@ import { db } from "@/server/db";
 import { loginSchema } from "@/lib/validators/auth";
 import { issueSessionCookies, verifyPassword } from "@/server/security/auth";
 import { AppError, createRequestId, errorResponse } from "@/server/security/errors";
-import { enforceRateLimit, getClientIp } from "@/server/security/rate-limit";
+import { enforceRateLimitDistributed, getClientIp, withRateLimitHeaders } from "@/server/security/rate-limit";
 
 export async function POST(request: Request) {
   const requestId = createRequestId();
   try {
-    enforceRateLimit(`auth:login:${getClientIp(request.headers)}`, 10);
+    const rl = await enforceRateLimitDistributed(`auth:login:${getClientIp(request.headers)}`, 10);
 
     const body = await request.json();
     const input = loginSchema.parse(body);
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
     );
 
     await issueSessionCookies(response, user);
-    return response;
+    return withRateLimitHeaders(response, rl);
   } catch (err) {
     return errorResponse(err, requestId);
   }

@@ -56,7 +56,27 @@ export async function stepReplaySession(id: string, userId: string, count = 1) {
 
   const cursor = (session.cursorState as { nextIndex?: number }) ?? {};
   const startIndex = cursor.nextIndex ?? session.processedCount;
-  const endIndex = Math.min(NIGHT_REPLAY_MESSAGES.length, startIndex + Math.max(1, Math.min(5, count)));
+  const clampedCount = Number.isFinite(count) ? Math.max(1, Math.min(5, Math.trunc(count))) : 1;
+  const endIndex = Math.min(NIGHT_REPLAY_MESSAGES.length, startIndex + clampedCount);
+  const completed = endIndex >= NIGHT_REPLAY_MESSAGES.length;
+
+  // Claim the slice atomically before ingesting so concurrent step requests cannot replay the same indices
+  const claimed = await db.replaySession.updateMany({
+    where: {
+      id: session.id,
+      status: "RUNNING",
+      processedCount: startIndex,
+    },
+    data: {
+      processedCount: endIndex,
+      status: completed ? "COMPLETED" : "RUNNING",
+      cursorState: { nextIndex: endIndex },
+    },
+  });
+
+  if (claimed.count !== 1) {
+    throw new AppError(409, "REPLAY_CONFLICT", "Replay session step already in progress or completed.");
+  }
 
   const ingested = [];
   for (let i = startIndex; i < endIndex; i += 1) {
@@ -68,17 +88,6 @@ export async function stepReplaySession(id: string, userId: string, count = 1) {
     ingested.push(res);
   }
 
-  const nextIndex = endIndex;
-  const completed = nextIndex >= NIGHT_REPLAY_MESSAGES.length;
-
-  const updated = await db.replaySession.update({
-    where: { id: session.id },
-    data: {
-      processedCount: nextIndex,
-      status: completed ? "COMPLETED" : "RUNNING",
-      cursorState: { nextIndex },
-    },
-  });
-
+  const updated = await db.replaySession.findUnique({ where: { id: session.id } });
   return { session: updated, ingested };
 }

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Mic, MicOff, Play, ShieldCheck, Upload } from "lucide-react";
 import { Badge, Button, Card, Toast } from "@/components/ui";
 import { useLocale } from "@/components/layout/LocaleProvider";
-import { getClientCsrfToken } from "@/lib/csrf";
+import { apiFetch } from "@/lib/csrf";
 
 type IntakeTab = "single" | "bulk" | "voice" | "replay";
 
@@ -130,11 +130,10 @@ export default function IngestPage() {
     setIsSubmitting(true);
 
     try {
-      const res = await fetch("/api/v1/messages/triage", {
+      const res = await apiFetch("/api/v1/messages/triage", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-CSRF-Token": getClientCsrfToken(),
         },
         body: JSON.stringify({ text: singleText, source_channel: channel }),
       });
@@ -177,11 +176,10 @@ export default function IngestPage() {
 
     setIsSubmitting(true);
     try {
-      const res = await fetch("/api/v1/messages/bulk", {
+      const res = await apiFetch("/api/v1/messages/bulk", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-CSRF-Token": getClientCsrfToken(),
         },
         body: JSON.stringify({
           messages: lines.map((text) => ({ text })),
@@ -216,6 +214,10 @@ export default function IngestPage() {
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > 1024 * 1024) {
+      setError("Uploaded file exceeds the 1 MB safety limit.");
+      return;
+    }
     const text = await file.text();
     if (file.name.endsWith(".json")) {
       try {
@@ -278,11 +280,10 @@ export default function IngestPage() {
     setError(null);
     setIsSubmitting(true);
     try {
-      const res = await fetch("/api/v1/replay/sessions", {
+      const res = await apiFetch("/api/v1/replay/sessions", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-CSRF-Token": getClientCsrfToken(),
         },
         body: JSON.stringify({ speed_multiplier: replaySpeed }),
       });
@@ -303,11 +304,10 @@ export default function IngestPage() {
 
   const handleStepReplay = async (sessionId: string, count = 1) => {
     try {
-      const res = await fetch(`/api/v1/replay/sessions/${sessionId}/step`, {
+      const res = await apiFetch(`/api/v1/replay/sessions/${sessionId}/step`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-CSRF-Token": getClientCsrfToken(),
         },
         body: JSON.stringify({ count }),
       });

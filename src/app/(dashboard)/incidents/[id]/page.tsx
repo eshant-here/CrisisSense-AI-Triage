@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import { ArrowLeft, AlertTriangle, CheckCircle2, MapPin, ShieldAlert } from "lucide-react";
 import { Badge, Button, Card, Toast } from "@/components/ui";
 import { EditIncidentModal } from "@/components/incident/EditIncidentModal";
-import { getClientCsrfToken } from "@/lib/csrf";
+import { apiFetch } from "@/lib/csrf";
 
 interface IncidentDetailData {
   id: string;
@@ -81,7 +81,7 @@ export default function IncidentDetailPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/v1/incidents/${id}`);
+      const res = await apiFetch(`/api/v1/incidents/${id}`);
       const json = await res.json();
       if (!res.ok) {
         setError(json.error?.message ?? "Failed to load incident.");
@@ -104,11 +104,10 @@ export default function IncidentDetailPage() {
     if (!detail) return;
     setMutating(true);
     try {
-      const res = await fetch(`/api/v1/incidents/${detail.id}/verify`, {
+      const res = await apiFetch(`/api/v1/incidents/${detail.id}/verify`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-CSRF-Token": getClientCsrfToken(),
         },
         body: JSON.stringify({
           action_type: actionType,
@@ -412,6 +411,9 @@ export default function IncidentDetailPage() {
                 location_verified: detail.locationVerified,
                 people_count: detail.peopleCount,
                 injuries_summary: detail.injuriesSummary,
+                resources_needed: Array.isArray(detail.resourcesNeeded)
+                  ? detail.resourcesNeeded
+                  : [],
                 reason: detail.reason,
               }
             : null

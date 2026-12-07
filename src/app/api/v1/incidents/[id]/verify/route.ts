@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { verifyIncidentSchema } from "@/lib/validators/triage";
 import { requireAuth, verifyCsrfHeader } from "@/server/security/auth";
 import { assertValidUuid, createRequestId, errorResponse } from "@/server/security/errors";
-import { enforceRateLimit } from "@/server/security/rate-limit";
+import { enforceRateLimit, withRateLimitHeaders } from "@/server/security/rate-limit";
 import { verifyIncidentAction } from "@/server/services/incident.service";
 
 export async function POST(
@@ -13,7 +13,7 @@ export async function POST(
   try {
     const user = await requireAuth(["OPERATOR", "SUPERVISOR", "ADMIN"]);
     await verifyCsrfHeader(request);
-    enforceRateLimit(`mutation:verify:${user.sub}`, 60);
+    const rl = enforceRateLimit(`mutation:verify:${user.sub}`, 60);
     const { id } = await context.params;
     assertValidUuid(id, "incident_id");
 
@@ -26,7 +26,7 @@ export async function POST(
       input,
     });
 
-    return NextResponse.json({ data: result }, { status: 200 });
+    return withRateLimitHeaders(NextResponse.json({ data: result }, { status: 200 }), rl);
   } catch (err) {
     return errorResponse(err, requestId);
   }

@@ -1,5 +1,6 @@
 import { db } from "@/server/db";
 import { AppError } from "@/server/security/errors";
+import { sanitizeCitizenText } from "@/server/security/sanitizer";
 import { resolveVerifiedCoordinates } from "@/server/integrations/geocoder";
 import { computeLifeSafetySeverityScore } from "@/server/agents/prioritizer";
 import { URGENCY_RANK, UrgencyLevel, verifyIncidentSchema } from "@/lib/validators/triage";
@@ -227,23 +228,41 @@ export async function verifyIncidentAction(params: {
     reason: existing.reason,
   };
 
-  let nextUrgency = (params.input.edits?.urgency ?? existing.urgency) as UrgencyLevel;
-  let nextLocationVerified =
-    params.input.edits?.location_verified !== undefined
+  const isReject = params.input.action_type === "REJECT";
+
+  let nextUrgency = (
+    !isReject && params.input.edits?.urgency ? params.input.edits.urgency : existing.urgency
+  ) as UrgencyLevel;
+
+  const rawEditedLocation =
+    !isReject && params.input.edits?.location_verified !== undefined
       ? params.input.edits.location_verified
       : existing.locationVerified ?? existing.locationRaw;
 
-  let nextLat =
-    params.input.edits?.latitude !== undefined ? params.input.edits.latitude : existing.latitude;
-  let nextLon =
-    params.input.edits?.longitude !== undefined ? params.input.edits.longitude : existing.longitude;
+  let nextLocationVerified = isReject
+    ? existing.locationVerified
+    : rawEditedLocation !== null && rawEditedLocation !== undefined
+      ? sanitizeCitizenText(rawEditedLocation, 255) || null
+      : null;
+
+  let nextLat = isReject
+    ? existing.latitude
+    : params.input.edits?.latitude !== undefined
+      ? params.input.edits.latitude
+      : nextLocationVerified === null
+        ? null
+        : existing.latitude;
+
+  let nextLon = isReject
+    ? existing.longitude
+    : params.input.edits?.longitude !== undefined
+      ? params.input.edits.longitude
+      : nextLocationVerified === null
+        ? null
+        : existing.longitude;
 
   // Geocode ONLY on CONFIRM or EDIT when a concrete verified location name exists and coords aren't set yet
-  if (
-    params.input.action_type !== "REJECT" &&
-    nextLocationVerified &&
-    (nextLat === null || nextLon === null)
-  ) {
+  if (!isReject && nextLocationVerified && (nextLat === null || nextLon === null)) {
     const coords = await resolveVerifiedCoordinates(nextLocationVerified);
     if (coords) {
       nextLat = coords.latitude;
@@ -252,10 +271,9 @@ export async function verifyIncidentAction(params: {
   }
 
   const isLocationVerified =
-    params.input.action_type !== "REJECT" &&
-    Boolean(nextLocationVerified && nextLocationVerified.trim().length > 0);
+    !isReject && Boolean(nextLocationVerified && nextLocationVerified.trim().length > 0);
 
-  const nextStatus = params.input.action_type === "REJECT" ? "REJECTED" : "OPEN";
+  const nextStatus = isReject ? "REJECTED" : "OPEN";
   const nextVerificationStatus =
     params.input.action_type === "CONFIRM"
       ? "CONFIRMED"
@@ -263,10 +281,36 @@ export async function verifyIncidentAction(params: {
         ? "EDITED"
         : "REJECTED";
 
-  if (params.input.action_type === "REJECT") {
+  if (isReject) {
     nextLocationVerified = existing.locationVerified;
     nextUrgency = existing.urgency as UrgencyLevel;
   }
+
+  const nextPeopleCount =
+    !isReject && params.input.edits?.people_count !== undefined
+      ? params.input.edits.people_count
+      : existing.peopleCount;
+
+  const nextInjuriesSummary =
+    !isReject && params.input.edits?.injuries_summary !== undefined
+      ? params.input.edits.injuries_summary
+        ? sanitizeCitizenText(params.input.edits.injuries_summary, 500) || null
+        : null
+      : existing.injuriesSummary;
+
+  const nextResourcesNeeded =
+    !isReject && params.input.edits?.resources_needed !== undefined
+      ? params.input.edits.resources_needed.map((r) => sanitizeCitizenText(r, 64)).filter(Boolean)
+      : (existing.resourcesNeeded as object);
+
+  const nextReason =
+    !isReject && params.input.edits?.reason
+      ? sanitizeCitizenText(params.input.edits.reason, 600) || existing.reason
+      : existing.reason;
+
+  const safeOperatorNote = params.input.operator_note
+    ? sanitizeCitizenText(params.input.operator_note, 1000) || null
+    : null;
 
   const updated = await db.$transaction(async (tx) => {
     const inc = await tx.incident.update({
@@ -281,19 +325,10 @@ export async function verifyIncidentAction(params: {
         latitude: nextLat,
         longitude: nextLon,
         isLocationVerified,
-        peopleCount:
-          params.input.edits?.people_count !== undefined
-            ? params.input.edits.people_count
-            : existing.peopleCount,
-        injuriesSummary:
-          params.input.edits?.injuries_summary !== undefined
-            ? params.input.edits.injuries_summary
-            : existing.injuriesSummary,
-        resourcesNeeded:
-          params.input.edits?.resources_needed !== undefined
-            ? params.input.edits.resources_needed
-            : (existing.resourcesNeeded as object),
-        reason: params.input.edits?.reason ?? existing.reason,
+        peopleCount: nextPeopleCount,
+        injuriesSummary: nextInjuriesSummary,
+        resourcesNeeded: nextResourcesNeeded,
+        reason: nextReason,
       },
     });
 
@@ -318,7 +353,7 @@ export async function verifyIncidentAction(params: {
         actionType: params.input.action_type,
         previousState,
         newState,
-        operatorNote: params.input.operator_note ?? null,
+        operatorNote: safeOperatorNote,
       },
     });
 

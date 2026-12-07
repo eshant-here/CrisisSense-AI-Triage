@@ -1,7 +1,15 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { hashPassword, signAccessJwt, verifyAccessJwt, verifyPassword } from "@/server/security/auth";
-import { enforceRateLimit } from "@/server/security/rate-limit";
+import { registerSchema } from "@/lib/validators/auth";
+import {
+  hashPassword,
+  signAccessJwt,
+  signPasswordResetJwt,
+  verifyAccessJwt,
+  verifyPassword,
+  verifyPasswordResetJwt,
+} from "@/server/security/auth";
+import { enforceRateLimit, enforceRateLimitDistributed } from "@/server/security/rate-limit";
 
 describe("Auth & Rate Limiting", () => {
   it("hashes and verifies passwords with Argon2id", async () => {
@@ -31,5 +39,42 @@ describe("Auth & Rate Limiting", () => {
     expect(enforceRateLimit(key, 2).remaining).toBe(1);
     expect(enforceRateLimit(key, 2).remaining).toBe(0);
     expect(() => enforceRateLimit(key, 2)).toThrowError(/Too many requests/i);
+  });
+
+  it("enforces strong mixed-class passwords on registration", () => {
+    expect(
+      registerSchema.safeParse({
+        email: "op@crisissense.local",
+        password: "alllowercasepassword",
+        full_name: "Priya Sharma",
+      }).success
+    ).toBe(false);
+
+    expect(
+      registerSchema.safeParse({
+        email: "op@crisissense.local",
+        password: "OperatorPass!2026",
+        full_name: "Priya Sharma",
+      }).success
+    ).toBe(true);
+  });
+
+  it("signs and verifies password-reset JWTs bound to passwordHash fingerprint", async () => {
+    const token = await signPasswordResetJwt({
+      id: "user-123",
+      email: "priya.operator@crisissense.local",
+      passwordHash: "$argon2id$v=19$m=65536,t=3,p=1$salt$hash",
+    });
+
+    const decoded = await verifyPasswordResetJwt(token);
+    expect(decoded.sub).toBe("user-123");
+    expect(decoded.email).toBe("priya.operator@crisissense.local");
+    expect(decoded.pwfp).toHaveLength(16);
+  });
+
+  it("falls back seamlessly in enforceRateLimitDistributed when Upstash is unconfigured", async () => {
+    const key = `test-dist-${Date.now()}`;
+    const first = await enforceRateLimitDistributed(key, 2);
+    expect(first.remaining).toBe(1);
   });
 });

@@ -89,9 +89,13 @@ export function SitrepModal({ open, incidents, onClose }: SitrepModalProps) {
   const report = buildSitrepText(incidents);
 
   const handleCopy = async () => {
-    await navigator.clipboard.writeText(report);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      await navigator.clipboard.writeText(report);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
   };
 
   return (

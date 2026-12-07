@@ -279,6 +279,17 @@ Common status codes: `400` Bad Request, `401` Unauthorized, `403` Forbidden, `40
 - **Success (`200`):** Paginated list from `verification_actions` joined with `users.full_name` and `incidents.short_code`.
 - **Errors:** `401`, `403`.
 
+### `GET /api/v1/messages/:id/reveal`
+- **Purpose:** Decrypt `raw_text_encrypted` for audited inspection without exposing unmasked PII to standard Operators (`AUTH_SECURITY.md`).
+- **Auth:** Yes (`SUPERVISOR`, `AUDITOR`, `ADMIN`).
+- **Success (`200`):** `{ "data": { "id": "uuid", "masked_text": "...", "unmasked_text": "...", "pii_detected": true, "encrypted_original_available": true } }`
+- **Errors:** `400`, `401`, `403`, `404`.
+
+### `GET /api/v1/admin/users` & `PATCH /api/v1/admin/users/:id`
+- **Purpose:** List control-room users and manage roles (`OPERATOR`, `SUPERVISOR`, `AUDITOR`, `ADMIN`) or account active state (`AUTH_SECURITY.md`).
+- **Auth:** Yes (`ADMIN` only; `PATCH` requires `X-CSRF-Token`).
+- **Errors:** `400`, `401`, `403`, `404`, `409` (`SELF_MODIFICATION_FORBIDDEN`).
+
 ---
 
 ## 8. PRD & Database Traceability Matrix

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { Inter, JetBrains_Mono, Noto_Sans_Bengali, Noto_Sans_Devanagari } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/layout/ThemeProvider";
@@ -38,11 +39,14 @@ export const metadata: Metadata = {
     "Decision-support prototype for ranking, explaining, and verifying multilingual disaster control-room reports.",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Reading x-nonce opts SSR into per-request dynamic rendering so Next.js injects the CSP nonce on hydration scripts
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html
       lang="en"
       data-theme="dark"
+      data-csp-nonce={nonce ? "active" : undefined}
       className={`${inter.variable} ${devanagari.variable} ${bengali.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >

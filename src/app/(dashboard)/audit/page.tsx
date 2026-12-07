@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Badge, Card } from "@/components/ui";
 import { useLocale } from "@/components/layout/LocaleProvider";
+import { apiFetch } from "@/lib/csrf";
 
 interface AuditLogItem {
   id: string;
@@ -26,7 +27,7 @@ export default function AuditLogPage() {
     setForbidden(false);
     try {
       const qs = actionFilter ? `?action_type=${actionFilter}` : "";
-      const res = await fetch(`/api/v1/audit-logs${qs}`);
+      const res = await apiFetch(`/api/v1/audit-logs${qs}`);
       if (res.status === 403) {
         setForbidden(true);
         setLoading(false);

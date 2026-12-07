@@ -1,7 +1,8 @@
 import crypto from "crypto";
 import { db } from "@/server/db";
+import { AppError } from "@/server/security/errors";
 import { sanitizeCitizenText } from "@/server/security/sanitizer";
-import { maskCitizenPii } from "@/server/security/pii-masker";
+import { encryptRawText, maskCitizenPii } from "@/server/security/pii-masker";
 import { guardUntrustedMessage } from "@/server/security/prompt-guard";
 import { runTriagePipeline } from "@/server/agents/pipeline";
 import { TriageExtractionData, URGENCY_RANK, UrgencyLevel } from "@/lib/validators/triage";
@@ -80,28 +81,50 @@ export async function ingestSingleMessage(params: {
     }
 
     if (!incidentId) {
-      shortCode = generateShortCode();
-      const createdIncident = await tx.incident.create({
-        data: {
-          shortCode,
-          urgency: pipeline.urgency,
-          urgencyRank: URGENCY_RANK[pipeline.urgency],
-          status: "OPEN",
-          verificationStatus: "PENDING_REVIEW",
-          needsHumanVerification: pipeline.needsHumanVerification,
-          detectedLanguage: pipeline.extraction.language,
-          locationRaw: pipeline.extraction.location,
-          locationVerified: null,
-          isLocationVerified: false,
-          peopleCount: pipeline.extraction.people_count,
-          injuriesSummary: pipeline.extraction.injuries,
-          resourcesNeeded: pipeline.extraction.resources_needed,
-          confidence: pipeline.extraction.confidence,
-          reason: pipeline.reason,
-          duplicateCount: 1,
-          isFallbackGenerated: pipeline.isFallback,
-        },
-      });
+      let createdIncident: { id: string; shortCode: string } | null = null;
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        const candidateCode = generateShortCode();
+        try {
+          createdIncident = await tx.incident.create({
+            data: {
+              shortCode: candidateCode,
+              urgency: pipeline.urgency,
+              urgencyRank: URGENCY_RANK[pipeline.urgency],
+              status: "OPEN",
+              verificationStatus: "PENDING_REVIEW",
+              needsHumanVerification: pipeline.needsHumanVerification,
+              detectedLanguage: pipeline.extraction.language,
+              locationRaw: pipeline.extraction.location,
+              locationVerified: null,
+              isLocationVerified: false,
+              peopleCount: pipeline.extraction.people_count,
+              injuriesSummary: pipeline.extraction.injuries,
+              resourcesNeeded: pipeline.extraction.resources_needed,
+              confidence: pipeline.extraction.confidence,
+              reason: pipeline.reason,
+              duplicateCount: 1,
+              isFallbackGenerated: pipeline.isFallback,
+            },
+            select: { id: true, shortCode: true },
+          });
+          break;
+        } catch (err) {
+          const isUniqueCollision =
+            typeof err === "object" &&
+            err !== null &&
+            "code" in err &&
+            (err as { code?: string }).code === "P2002";
+          if (!isUniqueCollision || attempt === 4) {
+            throw err;
+          }
+        }
+      }
+
+      if (!createdIncident) {
+        throw new AppError(500, "INCIDENT_CREATE_FAILED", "Could not allocate incident short code.");
+      }
+
+      shortCode = createdIncident.shortCode;
       incidentId = createdIncident.id;
 
       if (pipeline.suggestions.length > 0) {
@@ -124,6 +147,7 @@ export async function ingestSingleMessage(params: {
         ingestedById: params.userId ?? null,
         sourceChannel: params.sourceChannel,
         batchId: params.batchId ?? null,
+        rawTextEncrypted: encryptRawText(sanitized),
         maskedText: pii.maskedText,
         contentHash: pii.contentHash,
         detectedLanguage: pipeline.extraction.language,
@@ -207,7 +231,7 @@ export async function ingestBulkMessages(params: {
       results.push({
         index: i,
         ok: false,
-        error: err instanceof Error ? err.message : "Failed to ingest message",
+        error: err instanceof AppError ? err.message : "Failed to ingest message",
       });
     }
   }

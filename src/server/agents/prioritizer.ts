@@ -82,12 +82,13 @@ export function runPrioritizerAgent(
   let adjusted = false;
   let reason = extraction.reason.trim();
 
+  const isPrank = /\b(lol|rofl|jk|prank|meme|free boat ride)\b/i.test(lower);
   const acuteLifeRisk =
     /\b(saans|breathing|unconscious|drowning|trapped|stranded|baby|infant|live wire|current)\b/i.test(
       lower
     );
 
-  if (acuteLifeRisk && URGENCY_RANK[urgency] > URGENCY_RANK.High) {
+  if (!isPrank && acuteLifeRisk && URGENCY_RANK[urgency] > URGENCY_RANK.High) {
     urgency = "Critical";
     adjusted = true;
     reason = `${reason} Escalated to Critical due to acute life-safety keywords.`;

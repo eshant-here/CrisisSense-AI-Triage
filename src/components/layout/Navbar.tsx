@@ -7,7 +7,7 @@ import { Activity, LogOut, Menu, ShieldAlert, X } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
 import { LocaleToggle } from "./LocaleToggle";
 import { useLocale } from "./LocaleProvider";
-import { getClientCsrfToken } from "@/lib/csrf";
+import { apiFetch } from "@/lib/csrf";
 
 interface HealthState {
   loading: boolean;
@@ -68,7 +68,7 @@ export function Navbar() {
         });
       });
 
-    fetch("/api/v1/auth/me")
+    apiFetch("/api/v1/auth/me")
       .then(async (res) => {
         if (!res.ok) {
           if (active) setUser(null);
@@ -87,9 +87,8 @@ export function Navbar() {
   }, [pathname]);
 
   const handleLogout = async () => {
-    await fetch("/api/v1/auth/logout", {
+    await apiFetch("/api/v1/auth/logout", {
       method: "POST",
-      headers: { "X-CSRF-Token": getClientCsrfToken() },
     });
     setUser(null);
     router.push("/login");

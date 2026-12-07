@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { Check, Copy, PhoneCall, X } from "lucide-react";
 import { Button, Input } from "@/components/ui";
-import { getClientCsrfToken } from "@/lib/csrf";
+import { apiFetch } from "@/lib/csrf";
 
 export interface EditableIncident {
   id: string;
@@ -13,8 +13,20 @@ export interface EditableIncident {
   location_verified: string | null;
   people_count: number | null;
   injuries_summary: string | null;
+  resources_needed?: string[];
   reason: string;
 }
+
+const STANDARD_RESOURCE_TAGS = [
+  "rescue_boat",
+  "medical_unit",
+  "ambulance",
+  "power_crew",
+  "fire_unit",
+  "road_clearance",
+  "police_cordon",
+  "food_water",
+] as const;
 
 interface EditIncidentModalProps {
   incident: EditableIncident | null;
@@ -27,6 +39,7 @@ export function EditIncidentModal({ incident, onClose, onSaved }: EditIncidentMo
   const [locationVerified, setLocationVerified] = useState("");
   const [peopleCount, setPeopleCount] = useState("");
   const [injuriesSummary, setInjuriesSummary] = useState("");
+  const [resourcesNeeded, setResourcesNeeded] = useState<string[]>([]);
   const [reason, setReason] = useState("");
   const [operatorNote, setOperatorNote] = useState("");
   const [isSaving, setIsSaving] = useState(false);
@@ -46,6 +59,7 @@ export function EditIncidentModal({ incident, onClose, onSaved }: EditIncidentMo
     setLocationVerified(incident.location_verified ?? incident.location_raw ?? "");
     setPeopleCount(incident.people_count !== null ? String(incident.people_count) : "");
     setInjuriesSummary(incident.injuries_summary ?? "");
+    setResourcesNeeded(Array.isArray(incident.resources_needed) ? incident.resources_needed : []);
     setReason(incident.reason);
     setOperatorNote("");
     setError(null);
@@ -71,11 +85,10 @@ export function EditIncidentModal({ incident, onClose, onSaved }: EditIncidentMo
       const parsedPeople =
         peopleCount.trim() === "" ? null : Math.max(0, Number.parseInt(peopleCount, 10));
 
-      const res = await fetch(`/api/v1/incidents/${incident.id}/verify`, {
+      const res = await apiFetch(`/api/v1/incidents/${incident.id}/verify`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-CSRF-Token": getClientCsrfToken(),
         },
         body: JSON.stringify({
           action_type: "EDIT",
@@ -84,6 +97,7 @@ export function EditIncidentModal({ incident, onClose, onSaved }: EditIncidentMo
             location_verified: locationVerified.trim() || null,
             people_count: Number.isNaN(parsedPeople) ? null : parsedPeople,
             injuries_summary: injuriesSummary.trim() || null,
+            resources_needed: resourcesNeeded,
             reason: reason.trim(),
           },
           operator_note: operatorNote.trim() || "Verified and edited by control-room operator.",
@@ -210,6 +224,40 @@ export function EditIncidentModal({ incident, onClose, onSaved }: EditIncidentMo
             disabled={isSaving}
           />
 
+          <div className="flex flex-col gap-1.5">
+            <span className="text-sm font-medium" style={{ color: "var(--color-text)" }}>
+              Advisory Resources Needed
+            </span>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Resources needed">
+              {Array.from(new Set([...STANDARD_RESOURCE_TAGS, ...resourcesNeeded])).map((tag) => {
+                const selected = resourcesNeeded.includes(tag);
+                return (
+                  <button
+                    key={tag}
+                    type="button"
+                    disabled={isSaving}
+                    aria-pressed={selected}
+                    onClick={() =>
+                      setResourcesNeeded((prev) =>
+                        prev.includes(tag) ? prev.filter((item) => item !== tag) : [...prev, tag]
+                      )
+                    }
+                    className="rounded-[var(--radius-sm)] border px-2.5 py-1 text-xs font-semibold transition-colors"
+                    style={{
+                      backgroundColor: selected
+                        ? "var(--color-primary)"
+                        : "var(--color-surface-subtle)",
+                      borderColor: selected ? "var(--color-primary)" : "var(--color-border)",
+                      color: selected ? "#F8FAFC" : "var(--color-text-muted)",
+                    }}
+                  >
+                    {tag}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <Input
             label="Triage Reason"
             type="text"
@@ -260,9 +308,13 @@ export function EditIncidentModal({ incident, onClose, onSaved }: EditIncidentMo
                 <button
                   type="button"
                   onClick={async () => {
-                    await navigator.clipboard.writeText(callbackScripts[scriptLang]);
-                    setCopiedScript(true);
-                    setTimeout(() => setCopiedScript(false), 1500);
+                    try {
+                      await navigator.clipboard.writeText(callbackScripts[scriptLang]);
+                      setCopiedScript(true);
+                      setTimeout(() => setCopiedScript(false), 1500);
+                    } catch {
+                      setError("Clipboard access unavailable in this browser context.");
+                    }
                   }}
                   className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border px-2 py-0.5 text-[11px] font-semibold"
                   style={{

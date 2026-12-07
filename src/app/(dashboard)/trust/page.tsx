@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Play, ShieldCheck } from "lucide-react";
 import { Badge, Button, Card, Toast } from "@/components/ui";
 import { useLocale } from "@/components/layout/LocaleProvider";
-import { getClientCsrfToken } from "@/lib/csrf";
+import { apiFetch } from "@/lib/csrf";
 
 interface EvaluationRun {
   id: string;
@@ -45,7 +45,7 @@ export default function TrustPanelPage() {
   const loadMetrics = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/v1/trust/metrics");
+      const res = await apiFetch("/api/v1/trust/metrics");
       const json = await res.json();
       if (res.ok && json.data) {
         setLatestRun(json.data.latest_run);
@@ -65,9 +65,8 @@ export default function TrustPanelPage() {
   const handleRunEval = async () => {
     setRunning(true);
     try {
-      const res = await fetch("/api/v1/trust/evaluate", {
+      const res = await apiFetch("/api/v1/trust/evaluate", {
         method: "POST",
-        headers: { "X-CSRF-Token": getClientCsrfToken() },
       });
       const json = await res.json();
       if (!res.ok) {

@@ -6,6 +6,7 @@ import { PrototypeBanner } from "@/components/layout/PrototypeBanner";
 import { LocaleProvider } from "@/components/layout/LocaleProvider";
 import { LocaleToggle } from "@/components/layout/LocaleToggle";
 import { Badge, Button, Card, Input } from "@/components/ui";
+import { EditIncidentModal } from "@/components/incident/EditIncidentModal";
 
 describe("Phase 1 Safety Shell & DESIGN.md UI Primitives", () => {
   it("renders the mandatory decision-support prototype disclaimer", () => {
@@ -40,6 +41,34 @@ describe("Phase 1 Safety Shell & DESIGN.md UI Primitives", () => {
       </Card>
     );
     expect(screen.getByText("CRITICAL")).toBeInTheDocument();
+  });
+
+  it("renders and toggles advisory resources_needed chips in EditIncidentModal", () => {
+    render(
+      <EditIncidentModal
+        incident={{
+          id: "550e8400-e29b-41d4-a716-446655440000",
+          short_code: "CS-1001",
+          urgency: "Critical",
+          location_raw: "Salt Lake Sector 5",
+          location_verified: null,
+          people_count: 4,
+          injuries_summary: null,
+          resources_needed: ["rescue_boat"],
+          reason: "Flooding reported.",
+        }}
+        onClose={() => {}}
+        onSaved={() => {}}
+      />
+    );
+
+    const boatBtn = screen.getByRole("button", { name: "rescue_boat" });
+    const medBtn = screen.getByRole("button", { name: "medical_unit" });
+    expect(boatBtn).toHaveAttribute("aria-pressed", "true");
+    expect(medBtn).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(medBtn);
+    expect(medBtn).toHaveAttribute("aria-pressed", "true");
   });
 
   it("switches UI text to Hindi and Bengali via LocaleToggle", () => {

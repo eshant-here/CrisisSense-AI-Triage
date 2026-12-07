@@ -7,6 +7,27 @@ export interface AuditorResult {
   sanitizedExtraction: TriageExtractionData;
 }
 
+const GENERIC_LOCATION_TOKENS = new Set([
+  "near",
+  "road",
+  "street",
+  "lane",
+  "sector",
+  "ward",
+  "block",
+  "park",
+  "station",
+  "bridge",
+  "flyover",
+  "area",
+  "nagar",
+  "city",
+  "point",
+  "house",
+  "building",
+  "floor",
+]);
+
 /**
  * Final zero-hallucination and safety gate.
  * Verifies location grounding against source text and enforces human verification
@@ -22,18 +43,27 @@ export function runAuditorAgent(params: {
   const threshold = Number(process.env.CONFIDENCE_THRESHOLD ?? "0.70");
   const flags: string[] = [];
   const lowerText = params.maskedText.toLowerCase();
+  const hasNonLatinIndicScript = /[\u0900-\u097F\u0980-\u09FF]/.test(params.maskedText);
 
-  // Zero-hallucination check: if extracted location does not appear in source text tokens, clear it
+  // Zero-hallucination check: verify extracted location tokens appear in source text
   let groundedLocation = params.extraction.location;
   if (groundedLocation) {
-    const tokens = groundedLocation
+    const rawTokens = groundedLocation
       .toLowerCase()
       .split(/[\s,.-]+/)
       .filter((t) => t.length >= 3);
-    const anyTokenPresent = tokens.some((token) => lowerText.includes(token));
-    if (tokens.length > 0 && !anyTokenPresent) {
-      groundedLocation = null;
-      flags.push("UNGROUNDED_LOCATION_CLEARED");
+    const meaningfulTokens = rawTokens.filter((t) => !GENERIC_LOCATION_TOKENS.has(t));
+    const checkTokens = meaningfulTokens.length > 0 ? meaningfulTokens : rawTokens;
+    const anyTokenPresent = checkTokens.some((token) => lowerText.includes(token));
+
+    if (checkTokens.length > 0 && !anyTokenPresent) {
+      if (hasNonLatinIndicScript) {
+        // Non-Latin Devanagari/Bengali text may be transliterated to Latin place names; keep for human verification
+        flags.push("TRANSLITERATED_LOCATION_REVIEW");
+      } else {
+        groundedLocation = null;
+        flags.push("UNGROUNDED_LOCATION_CLEARED");
+      }
     }
   }
 

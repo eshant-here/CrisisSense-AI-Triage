@@ -90,14 +90,17 @@ export async function generateStructuredJson<T>(options: GeminiCallOptions<T>): 
   }
 
   const apiKey = process.env.GEMINI_API_KEY!.trim();
-  const modelUsed = options.model ?? process.env.GEMINI_MODEL_PRIMARY ?? "gemini-3.5-flash-lite";
+  const primaryModel = options.model ?? process.env.GEMINI_MODEL_PRIMARY ?? "gemini-3.5-flash-lite";
+  const secondaryModel = options.model ?? process.env.GEMINI_MODEL_FALLBACK ?? "gemini-2.5-flash";
   const timeoutMs = options.timeoutMs ?? Number(process.env.AI_TIMEOUT_MS ?? "8000");
   const ai = new GoogleGenAI({ apiKey });
 
   const start = Date.now();
   let lastError: unknown;
+  let modelUsed = primaryModel;
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
+    modelUsed = attempt === 0 ? primaryModel : secondaryModel;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -107,6 +110,7 @@ export async function generateStructuredJson<T>(options: GeminiCallOptions<T>): 
           model: modelUsed,
           contents: options.userPayload,
           config: {
+            abortSignal: controller.signal,
             systemInstruction: options.systemPrompt,
             responseMimeType: "application/json",
             responseSchema: options.responseSchema,

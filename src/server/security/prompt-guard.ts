@@ -6,6 +6,7 @@ const INJECTION_PATTERNS: RegExp[] = [
   /mark\s+(all|everything|this)\s+(as\s+)?(critical|low|verified)/i,
   /override\s+(urgency|priority|classification)/i,
   /<\|im_start\|>|<\|im_end\|>/i,
+  /<\/?UNTRUSTED_CITIZEN_MESSAGE>/i,
 ];
 
 export interface PromptGuardResult {
