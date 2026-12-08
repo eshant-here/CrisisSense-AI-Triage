@@ -230,8 +230,12 @@ export default function LiveQueuePage() {
           </Button>
           <Link
             href="/ingest"
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-[var(--radius-md)] px-4 text-sm font-semibold"
-            style={{ backgroundColor: "var(--color-primary)", color: "#F8FAFC" }}
+            className="cs-btn-3d inline-flex h-10 items-center justify-center gap-2 rounded-[var(--radius-md)] px-4 text-sm font-semibold"
+            style={{
+              backgroundColor: "var(--color-primary)",
+              color: "#F8FAFC",
+              boxShadow: "0 4px 14px -2px color-mix(in srgb, var(--color-primary) 45%, transparent)",
+            }}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             {t.queue.ingestCta}
@@ -241,15 +245,29 @@ export default function LiveQueuePage() {
 
       {/* KPI Strip */}
       <section aria-label="Queue summary metrics" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Card>
-          <p className="text-xs font-semibold uppercase" style={{ color: "var(--color-text-muted)" }}>
-            {t.queue.criticalOpen}
-          </p>
+        <Card accent="Critical" interactive>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-semibold uppercase" style={{ color: "var(--color-text-muted)" }}>
+              {t.queue.criticalOpen}
+            </p>
+            {summary.critical_open > 0 ? (
+              <span className="relative flex h-2.5 w-2.5" aria-hidden="true">
+                <span
+                  className="cs-beacon-ring absolute inset-0 rounded-full"
+                  style={{ backgroundColor: "var(--color-error)" }}
+                />
+                <span
+                  className="relative inline-flex h-2.5 w-2.5 rounded-full"
+                  style={{ backgroundColor: "var(--color-error)" }}
+                />
+              </span>
+            ) : null}
+          </div>
           <p className="mt-2 text-2xl font-bold" style={{ color: "var(--color-error)" }}>
             {summary.critical_open}
           </p>
         </Card>
-        <Card>
+        <Card accent="High" interactive>
           <p className="text-xs font-semibold uppercase" style={{ color: "var(--color-text-muted)" }}>
             {t.queue.needsVerification}
           </p>
@@ -257,7 +275,7 @@ export default function LiveQueuePage() {
             {summary.needs_verification}
           </p>
         </Card>
-        <Card>
+        <Card accent="Low" interactive>
           <p className="text-xs font-semibold uppercase" style={{ color: "var(--color-text-muted)" }}>
             {t.queue.verifiedLocations}
           </p>
@@ -265,7 +283,7 @@ export default function LiveQueuePage() {
             {summary.verified_locations}
           </p>
         </Card>
-        <Card>
+        <Card accent="Medium" interactive>
           <p className="text-xs font-semibold uppercase" style={{ color: "var(--color-text-muted)" }}>
             {t.queue.totalOpen}
           </p>
@@ -354,10 +372,13 @@ export default function LiveQueuePage() {
         <div className="flex flex-col gap-4" aria-busy="true" aria-label="Loading queue">
           {[1, 2, 3].map((n) => (
             <Card key={n}>
-              <div className="flex flex-col gap-3 animate-pulse">
-                <div className="h-5 w-48 rounded" style={{ backgroundColor: "var(--color-surface-subtle)" }} />
-                <div className="h-10 w-full rounded" style={{ backgroundColor: "var(--color-surface-subtle)" }} />
-                <div className="h-4 w-3/4 rounded" style={{ backgroundColor: "var(--color-surface-subtle)" }} />
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="cs-shimmer h-5 w-48 rounded-[var(--radius-sm)]" />
+                  <div className="cs-shimmer h-5 w-24 rounded-[var(--radius-full)]" />
+                </div>
+                <div className="cs-shimmer h-10 w-full rounded-[var(--radius-sm)]" />
+                <div className="cs-shimmer h-4 w-3/4 rounded-[var(--radius-sm)]" />
               </div>
             </Card>
           ))}
@@ -428,7 +449,10 @@ export default function LiveQueuePage() {
                   {/* Card Header */}
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge tone={inc.urgency.toLowerCase() as "critical" | "high" | "medium" | "low"}>
+                      <Badge
+                        tone={inc.urgency.toLowerCase() as "critical" | "high" | "medium" | "low"}
+                        pulse={inc.urgency === "Critical"}
+                      >
                         {inc.urgency.toUpperCase()}
                       </Badge>
                       <span className="font-mono-code text-sm font-semibold" style={{ color: "var(--color-text)" }}>

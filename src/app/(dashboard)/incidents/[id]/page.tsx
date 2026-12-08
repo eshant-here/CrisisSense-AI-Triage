@@ -137,11 +137,29 @@ export default function IncidentDetailPage() {
 
   if (loading) {
     return (
-      <Card>
-        <p className="text-sm" style={{ color: "var(--color-text-muted)" }}>
-          Loading incident trace...
-        </p>
-      </Card>
+      <div className="flex flex-col gap-4" aria-busy="true" aria-label="Loading incident trace">
+        <Card>
+          <div className="flex flex-col gap-3">
+            <div className="cs-shimmer h-6 w-56 rounded-[var(--radius-sm)]" />
+            <div className="cs-shimmer h-4 w-80 rounded-[var(--radius-sm)]" />
+            <div className="cs-shimmer h-12 w-full rounded-[var(--radius-sm)]" />
+          </div>
+        </Card>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Card>
+            <div className="flex flex-col gap-3">
+              <div className="cs-shimmer h-5 w-40 rounded-[var(--radius-sm)]" />
+              <div className="cs-shimmer h-20 w-full rounded-[var(--radius-sm)]" />
+            </div>
+          </Card>
+          <Card>
+            <div className="flex flex-col gap-3">
+              <div className="cs-shimmer h-5 w-44 rounded-[var(--radius-sm)]" />
+              <div className="cs-shimmer h-20 w-full rounded-[var(--radius-sm)]" />
+            </div>
+          </Card>
+        </div>
+      </div>
     );
   }
 

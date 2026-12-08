@@ -113,18 +113,24 @@ export function Navbar() {
 
   return (
     <header
-      className="sticky top-[33px] z-40 w-full border-b"
+      className="sticky top-[33px] z-40 w-full border-b backdrop-blur-md"
       style={{
-        backgroundColor: "var(--color-surface)",
+        backgroundColor: "color-mix(in srgb, var(--color-surface) 88%, transparent)",
         borderColor: "var(--color-border)",
+        boxShadow: "0 4px 20px -6px color-mix(in srgb, var(--color-text) 10%, transparent)",
       }}
     >
       <div className="mx-auto flex h-[60px] max-w-[1360px] items-center justify-between gap-3 px-4">
         <div className="flex items-center gap-6">
           <Link href={showAppNav ? "/" : "/login"} className="flex items-center gap-2 font-bold tracking-tight" style={{ color: "var(--color-text)" }}>
             <span
-              className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)]"
-              style={{ backgroundColor: "var(--color-primary)", color: "#F8FAFC" }}
+              className="cs-btn-3d flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] border"
+              style={{
+                background: "linear-gradient(135deg, var(--color-primary), color-mix(in srgb, var(--color-primary) 75%, #000000))",
+                borderColor: "color-mix(in srgb, var(--color-primary) 70%, #ffffff)",
+                color: "#F8FAFC",
+                boxShadow: "0 4px 12px -2px color-mix(in srgb, var(--color-primary) 45%, transparent)",
+              }}
             >
               <ShieldAlert className="h-4 w-4" aria-hidden="true" />
             </span>
@@ -158,13 +164,27 @@ export function Navbar() {
           <div
             role="status"
             aria-live="polite"
-            className="hidden sm:inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-full)] border px-3 text-xs font-semibold"
+            className={`hidden sm:inline-flex h-8 items-center gap-2 rounded-[var(--radius-full)] border px-3 text-xs font-semibold ${
+              health.loading ? "cs-shimmer" : ""
+            }`}
             style={{
               backgroundColor: healthColors.bg,
               color: healthColors.text,
               borderColor: healthColors.border,
             }}
           >
+            {!health.loading ? (
+              <span className="relative flex h-2 w-2" aria-hidden="true">
+                <span
+                  className="cs-beacon-ring absolute inset-0 rounded-full"
+                  style={{ backgroundColor: healthColors.text }}
+                />
+                <span
+                  className="relative inline-flex h-2 w-2 rounded-full"
+                  style={{ backgroundColor: healthColors.text }}
+                />
+              </span>
+            ) : null}
             <Activity className={`h-3.5 w-3.5 ${health.loading ? "animate-pulse" : ""}`} aria-hidden="true" />
             <span>{healthLabel}</span>
           </div>

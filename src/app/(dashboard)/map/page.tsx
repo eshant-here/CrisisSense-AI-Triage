@@ -135,6 +135,27 @@ export default function VerifiedMapPage() {
         </Card>
       )}
 
+      {loading && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12" aria-busy="true" aria-label="Loading tactical map">
+          <div className="flex flex-col gap-4 lg:col-span-5">
+            {[1, 2, 3].map((n) => (
+              <Card key={n}>
+                <div className="flex flex-col gap-2.5">
+                  <div className="cs-shimmer h-5 w-40 rounded-[var(--radius-sm)]" />
+                  <div className="cs-shimmer h-4 w-full rounded-[var(--radius-sm)]" />
+                  <div className="cs-shimmer h-4 w-2/3 rounded-[var(--radius-sm)]" />
+                </div>
+              </Card>
+            ))}
+          </div>
+          <div className="lg:col-span-7">
+            <Card>
+              <div className="cs-shimmer h-[420px] w-full rounded-[var(--radius-md)]" />
+            </Card>
+          </div>
+        </div>
+      )}
+
       {!loading && !error && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Verified List & 1-2 km Nearby Context */}

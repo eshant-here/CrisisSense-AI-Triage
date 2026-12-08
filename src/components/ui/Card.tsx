@@ -22,17 +22,22 @@ export function Card({
   children,
   ...props
 }: CardProps) {
+  const accentColor = accent ? ACCENT_MAP[accent] : undefined;
+  const tintedBackground = accentColor
+    ? `linear-gradient(135deg, color-mix(in srgb, ${accentColor} 8%, var(--color-surface)) 0%, var(--color-surface) 55%)`
+    : "var(--color-surface)";
+
   return (
     <div
       className={`rounded-[var(--radius-lg)] border p-4 sm:p-5 transition-all ${
-        interactive ? "hover:border-[var(--color-secondary)]" : ""
+        interactive ? "cs-card-3d hover:border-[var(--color-secondary)]" : ""
       } ${className}`}
       style={{
-        backgroundColor: "var(--color-surface)",
+        background: tintedBackground,
         borderColor: "var(--color-border)",
-        boxShadow: "var(--shadow-sm)",
+        boxShadow: "var(--shadow-sm), inset 0 1px 0 color-mix(in srgb, var(--color-text) 6%, transparent)",
         borderLeftWidth: accent ? "4px" : "1px",
-        borderLeftColor: accent ? ACCENT_MAP[accent] : "var(--color-border)",
+        borderLeftColor: accentColor ?? "var(--color-border)",
         ...style,
       }}
       {...props}

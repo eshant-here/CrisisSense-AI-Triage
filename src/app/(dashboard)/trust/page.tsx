@@ -194,9 +194,16 @@ export default function TrustPanelPage() {
       <Card>
         <h2 className="mb-3 text-lg font-semibold">Latest Labelled Benchmark Results</h2>
         {loading ? (
-          <p className="text-sm" style={{ color: "var(--color-text-muted)" }}>
-            Loading evaluation results...
-          </p>
+          <div className="flex flex-col gap-3" aria-busy="true" aria-label="Loading evaluation results">
+            {[1, 2, 3].map((n) => (
+              <div key={n} className="grid grid-cols-4 gap-3">
+                <div className="cs-shimmer h-5 rounded-[var(--radius-sm)]" />
+                <div className="cs-shimmer h-5 rounded-[var(--radius-sm)]" />
+                <div className="cs-shimmer h-5 rounded-[var(--radius-sm)]" />
+                <div className="cs-shimmer h-5 rounded-[var(--radius-sm)]" />
+              </div>
+            ))}
+          </div>
         ) : !latestRun ? (
           <p className="text-sm" style={{ color: "var(--color-text-muted)" }}>
             No evaluation run yet. Supervisors or Auditors can click &ldquo;Run Benchmark Evaluation&rdquo; above.

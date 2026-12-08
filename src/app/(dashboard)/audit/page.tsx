@@ -84,9 +84,16 @@ export default function AuditLogPage() {
       ) : (
         <Card>
           {loading ? (
-            <p className="text-sm" style={{ color: "var(--color-text-muted)" }}>
-              Loading audit trail...
-            </p>
+            <div className="flex flex-col gap-3" aria-busy="true" aria-label="Loading audit trail">
+              {[1, 2, 3, 4].map((n) => (
+                <div key={n} className="grid grid-cols-4 gap-3">
+                  <div className="cs-shimmer h-5 rounded-[var(--radius-sm)]" />
+                  <div className="cs-shimmer h-5 rounded-[var(--radius-sm)]" />
+                  <div className="cs-shimmer h-5 rounded-[var(--radius-sm)]" />
+                  <div className="cs-shimmer h-5 rounded-[var(--radius-sm)]" />
+                </div>
+              ))}
+            </div>
           ) : logs.length === 0 ? (
             <p className="text-sm" style={{ color: "var(--color-text-muted)" }}>
               No verification actions recorded yet. Confirm, Edit, or Reject an incident in the Queue.

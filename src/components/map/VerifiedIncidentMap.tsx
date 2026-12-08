@@ -411,13 +411,24 @@ export function VerifiedIncidentMap({
                   {item.short_code}
                 </span>
                 <span
-                  className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-white shadow-md"
+                  className="relative flex h-8 w-8 items-center justify-center rounded-full border-2 border-white shadow-md"
                   style={{
                     backgroundColor: pinColor,
                     outline: isSelected ? "3px solid var(--color-primary)" : "none",
+                    boxShadow:
+                      item.urgency === "Critical"
+                        ? "0 0 14px 2px color-mix(in srgb, var(--color-error) 55%, transparent)"
+                        : undefined,
                   }}
                 >
-                  <MapPin className="h-4 w-4 text-white" aria-hidden="true" />
+                  {item.urgency === "Critical" ? (
+                    <span
+                      className="cs-beacon-ring pointer-events-none absolute -inset-1 rounded-full"
+                      style={{ backgroundColor: "var(--color-error)" }}
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                  <MapPin className="relative z-10 h-4 w-4 text-white" aria-hidden="true" />
                 </span>
               </div>
             </button>

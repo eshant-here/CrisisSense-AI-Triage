@@ -17,16 +17,19 @@ const VARIANT_STYLES: Record<ButtonVariant, React.CSSProperties> = {
     backgroundColor: "var(--color-primary)",
     color: "#F8FAFC",
     borderColor: "transparent",
+    boxShadow: "0 6px 16px -6px color-mix(in srgb, var(--color-primary) 60%, transparent)",
   },
   secondary: {
     backgroundColor: "var(--color-surface-subtle)",
     color: "var(--color-text)",
     borderColor: "var(--color-border)",
+    boxShadow: "var(--shadow-sm)",
   },
   danger: {
     backgroundColor: "var(--color-error)",
     color: "#F8FAFC",
     borderColor: "transparent",
+    boxShadow: "0 6px 16px -6px color-mix(in srgb, var(--color-error) 55%, transparent)",
   },
   ghost: {
     backgroundColor: "transparent",
@@ -53,7 +56,7 @@ export function Button({
       type={props.type ?? "button"}
       disabled={isDisabled}
       aria-busy={isLoading || undefined}
-      className={`inline-flex h-10 sm:h-10 min-h-[40px] items-center justify-center gap-2 rounded-[var(--radius-md)] border px-4 text-sm font-semibold transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
+      className={`cs-btn-3d inline-flex h-10 sm:h-10 min-h-[40px] items-center justify-center gap-2 rounded-[var(--radius-md)] border px-4 text-sm font-semibold transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
         variant === "primary"
           ? "hover:brightness-110"
           : variant === "danger"

@@ -47,22 +47,35 @@ const TONE_MAP: Record<BadgeTone, { bg: string; text: string; border: string }> 
 
 export interface BadgeProps {
   tone?: BadgeTone;
+  pulse?: boolean;
   children: React.ReactNode;
   className?: string;
 }
 
-export function Badge({ tone = "neutral", children, className = "" }: BadgeProps) {
+export function Badge({ tone = "neutral", pulse = false, children, className = "" }: BadgeProps) {
   const colors = TONE_MAP[tone];
 
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-[var(--radius-sm)] border px-2 py-0.5 text-xs font-semibold ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border px-2 py-0.5 text-xs font-semibold ${className}`}
       style={{
         backgroundColor: colors.bg,
         color: colors.text,
         borderColor: colors.border,
       }}
     >
+      {pulse && (
+        <span className="relative flex h-2 w-2" aria-hidden="true">
+          <span
+            className="cs-beacon-ring absolute inline-flex h-full w-full rounded-full"
+            style={{ backgroundColor: colors.text }}
+          />
+          <span
+            className="relative inline-flex h-2 w-2 rounded-full"
+            style={{ backgroundColor: colors.text }}
+          />
+        </span>
+      )}
       {children}
     </span>
   );

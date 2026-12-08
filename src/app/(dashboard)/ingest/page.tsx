@@ -443,6 +443,30 @@ export default function IngestPage() {
                           </>
                         )}
                       </Button>
+                      {isRecording ? (
+                        <div
+                          role="status"
+                          aria-live="polite"
+                          className="inline-flex items-center gap-2 rounded-[var(--radius-full)] border px-3 py-1 text-xs font-semibold"
+                          style={{
+                            backgroundColor: "var(--color-error-bg)",
+                            borderColor: "var(--color-error)",
+                            color: "var(--color-error)",
+                          }}
+                        >
+                          <span className="relative flex h-2 w-2" aria-hidden="true">
+                            <span
+                              className="cs-beacon-ring absolute inset-0 rounded-full"
+                              style={{ backgroundColor: "var(--color-error)" }}
+                            />
+                            <span
+                              className="relative inline-flex h-2 w-2 rounded-full"
+                              style={{ backgroundColor: "var(--color-error)" }}
+                            />
+                          </span>
+                          <span>Listening...</span>
+                        </div>
+                      ) : null}
                     </div>
                   )}
 
@@ -456,7 +480,7 @@ export default function IngestPage() {
                           key={sc.label}
                           type="button"
                           onClick={() => setSingleText(sc.text)}
-                          className="rounded-[var(--radius-sm)] border px-2.5 py-1 text-xs font-medium transition-colors hover:border-[var(--color-primary)]"
+                          className="cs-btn-3d rounded-[var(--radius-sm)] border px-2.5 py-1 text-xs font-medium transition-colors hover:border-[var(--color-primary)]"
                           style={{
                             backgroundColor: "var(--color-surface-subtle)",
                             borderColor: "var(--color-border)",
@@ -642,14 +666,26 @@ export default function IngestPage() {
               {t.ingest.previewTitle}
             </h2>
 
-            {!preview ? (
+            {isSubmitting ? (
+              <div className="flex flex-col gap-3" aria-busy="true" aria-label="Analyzing citizen message">
+                <div className="flex items-center gap-2">
+                  <div className="cs-shimmer h-5 w-20 rounded-[var(--radius-full)]" />
+                  <div className="cs-shimmer h-5 w-24 rounded-[var(--radius-sm)]" />
+                </div>
+                <div className="cs-shimmer h-14 w-full rounded-[var(--radius-sm)]" />
+                <div className="cs-shimmer h-28 w-full rounded-[var(--radius-sm)]" />
+              </div>
+            ) : !preview ? (
               <p className="text-sm" style={{ color: "var(--color-text-muted)" }}>
                 Submit a message or run Simulate Night to inspect the extracted JSON schema, PII masking, and verification flags.
               </p>
             ) : (
               <div className="flex flex-col gap-3 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge tone={preview.extraction.urgency.toLowerCase() as "critical" | "high" | "medium" | "low"}>
+                  <Badge
+                    tone={preview.extraction.urgency.toLowerCase() as "critical" | "high" | "medium" | "low"}
+                    pulse={preview.extraction.urgency === "Critical"}
+                  >
                     {preview.extraction.urgency.toUpperCase()}
                   </Badge>
                   <span className="font-mono-code font-semibold">{preview.short_code}</span>

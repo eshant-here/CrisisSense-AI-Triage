@@ -43,6 +43,19 @@ describe("Phase 1 Safety Shell & DESIGN.md UI Primitives", () => {
     expect(screen.getByText("CRITICAL")).toBeInTheDocument();
   });
 
+  it("renders interactive 3D card styling and pulsing badge beacon", () => {
+    const { container } = render(
+      <Card accent="Critical" interactive>
+        <Badge tone="critical" pulse>
+          URGENT
+        </Badge>
+      </Card>
+    );
+    expect(container.querySelector(".cs-card-3d")).not.toBeNull();
+    expect(container.querySelector(".cs-beacon-ring")).not.toBeNull();
+    expect(screen.getByText("URGENT")).toBeInTheDocument();
+  });
+
   it("renders and toggles advisory resources_needed chips in EditIncidentModal", () => {
     render(
       <EditIncidentModal

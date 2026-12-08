@@ -103,11 +103,11 @@ export function SitrepModal({ open, incidents, onClose }: SitrepModalProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="sitrep-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm"
       style={{ backgroundColor: "rgba(11, 17, 32, 0.72)" }}
     >
       <div
-        className="w-full max-w-[720px] rounded-[var(--radius-lg)] border p-5 sm:p-6"
+        className="cs-modal-in w-full max-w-[720px] rounded-[var(--radius-lg)] border p-5 sm:p-6"
         style={{
           backgroundColor: "var(--color-surface)",
           borderColor: "var(--color-border)",

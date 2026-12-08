@@ -54,14 +54,53 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-[calc(100vh-160px)] items-center justify-center py-8">
-      <div className="w-full max-w-[420px]">
-        <Card>
+    <div className="relative flex min-h-[calc(100vh-160px)] items-center justify-center overflow-hidden py-8">
+      {/* Subtle 3D perspective tactical radar backdrop */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
+      >
+        <div
+          className="cs-radar-grid-3d relative h-[460px] w-[460px] rounded-full border"
+          style={{
+            borderColor: "color-mix(in srgb, var(--color-primary) 26%, var(--color-border))",
+            background:
+              "radial-gradient(circle, color-mix(in srgb, var(--color-primary) 12%, transparent) 0%, transparent 70%)",
+          }}
+        >
+          <div
+            className="absolute inset-12 rounded-full border border-dashed"
+            style={{ borderColor: "color-mix(in srgb, var(--color-primary) 28%, transparent)" }}
+          />
+          <div
+            className="absolute inset-24 rounded-full border"
+            style={{ borderColor: "color-mix(in srgb, var(--color-border) 80%, transparent)" }}
+          />
+          <div
+            className="cs-radar-sweep absolute inset-0 rounded-full"
+            style={{
+              background:
+                "conic-gradient(from 0deg, color-mix(in srgb, var(--color-primary) 26%, transparent) 0deg, transparent 70deg, transparent 360deg)",
+            }}
+          />
+        </div>
+      </div>
+
+      <div
+        className="cs-modal-in relative z-10 w-full max-w-[420px] rounded-[var(--radius-lg)]"
+        style={{ boxShadow: "var(--shadow-lg)" }}
+      >
+        <Card accent="Medium">
           <div className="flex flex-col gap-5">
             <div className="flex flex-col items-center text-center">
               <span
-                className="mb-3 flex h-11 w-11 items-center justify-center rounded-[var(--radius-md)]"
-                style={{ backgroundColor: "var(--color-primary)", color: "#F8FAFC" }}
+                className="mb-3 flex h-12 w-12 items-center justify-center rounded-[var(--radius-md)] border"
+                style={{
+                  background: "linear-gradient(135deg, var(--color-primary), color-mix(in srgb, var(--color-primary) 75%, #000000))",
+                  borderColor: "color-mix(in srgb, var(--color-primary) 70%, #ffffff)",
+                  color: "#F8FAFC",
+                  boxShadow: "0 8px 20px -4px color-mix(in srgb, var(--color-primary) 50%, transparent)",
+                }}
               >
                 <ShieldAlert className="h-6 w-6" aria-hidden="true" />
               </span>
