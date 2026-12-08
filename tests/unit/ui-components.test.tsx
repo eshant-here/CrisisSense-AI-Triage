@@ -7,6 +7,8 @@ import { LocaleProvider } from "@/components/layout/LocaleProvider";
 import { LocaleToggle } from "@/components/layout/LocaleToggle";
 import { Badge, Button, Card, Input } from "@/components/ui";
 import { EditIncidentModal } from "@/components/incident/EditIncidentModal";
+import { EarlyWarningStrip } from "@/components/triage/EarlyWarningStrip";
+import GlobalLoading from "@/app/loading";
 
 describe("Phase 1 Safety Shell & DESIGN.md UI Primitives", () => {
   it("renders the mandatory decision-support prototype disclaimer", () => {
@@ -54,6 +56,34 @@ describe("Phase 1 Safety Shell & DESIGN.md UI Primitives", () => {
     expect(container.querySelector(".cs-card-3d")).not.toBeNull();
     expect(container.querySelector(".cs-beacon-ring")).not.toBeNull();
     expect(screen.getByText("URGENT")).toBeInTheDocument();
+  });
+
+  it("renders EarlyWarningStrip surge alert with 3D card and beacon, and GlobalLoading 3D orbit", () => {
+    const { container: ewContainer } = render(
+      <EarlyWarningStrip
+        zones={[
+          {
+            zone: "Salt Lake Sector 5",
+            incident_count: 3,
+            total_reports: 5,
+            total_people_reported: 18,
+            top_resources: [{ resource: "rescue_boat", count: 3 }],
+            surge_level: "SURGE_ALERT",
+            forecast_rain_48h_mm: 95,
+            forecast_wind_48h_kmh: 55,
+            incoming_storm_risk: "SEVERE",
+          },
+        ]}
+      />
+    );
+    expect(ewContainer.querySelector(".cs-card-3d")).not.toBeNull();
+    expect(ewContainer.querySelector(".cs-beacon-ring")).not.toBeNull();
+    expect(screen.getByText("SURGE")).toBeInTheDocument();
+
+    const { container: loadContainer } = render(<GlobalLoading />);
+    expect(loadContainer.querySelector(".cs-orbit-3d")).not.toBeNull();
+    expect(loadContainer.querySelector(".cs-shimmer")).not.toBeNull();
+    expect(screen.getByText("Loading Tactical Workspace...")).toBeInTheDocument();
   });
 
   it("renders and toggles advisory resources_needed chips in EditIncidentModal", () => {

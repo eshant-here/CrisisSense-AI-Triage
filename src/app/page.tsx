@@ -459,8 +459,30 @@ export default function LiveQueuePage() {
                         {inc.short_code}
                       </span>
                       <Badge tone="neutral">{inc.detected_language}</Badge>
-                      <span className="font-mono-code text-xs" style={{ color: "var(--color-text-muted)" }}>
-                        Severity: {inc.severity_score}/100 &bull; Confidence: {Math.round(inc.confidence * 100)}%
+                      <span className="inline-flex items-center gap-2 font-mono-code text-xs" style={{ color: "var(--color-text-muted)" }}>
+                        <span>
+                          Severity: {inc.severity_score}/100 &bull; Confidence: {Math.round(inc.confidence * 100)}%
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className="hidden sm:inline-block h-1.5 w-16 overflow-hidden rounded-[var(--radius-full)]"
+                          style={{ backgroundColor: "var(--color-surface-subtle)" }}
+                        >
+                          <span
+                            className="block h-full rounded-[var(--radius-full)]"
+                            style={{
+                              width: `${Math.min(100, Math.max(8, inc.severity_score))}%`,
+                              backgroundColor:
+                                inc.urgency === "Critical"
+                                  ? "var(--color-error)"
+                                  : inc.urgency === "High"
+                                    ? "var(--color-warning)"
+                                    : inc.urgency === "Medium"
+                                      ? "var(--color-primary)"
+                                      : "var(--color-success)",
+                            }}
+                          />
+                        </span>
                       </span>
                       {inc.duplicate_count > 1 && (
                         <Badge tone="medium">
@@ -492,10 +514,12 @@ export default function LiveQueuePage() {
 
                   {/* Mandatory Reason */}
                   <div
-                    className="rounded-[var(--radius-md)] border px-3 py-2 text-sm"
+                    className="rounded-[var(--radius-md)] border border-l-4 px-3 py-2 text-sm"
                     style={{
-                      backgroundColor: "var(--color-surface-subtle)",
+                      background:
+                        "linear-gradient(90deg, color-mix(in srgb, var(--color-primary) 10%, var(--color-surface-subtle)), var(--color-surface-subtle))",
                       borderColor: "var(--color-border)",
+                      borderLeftColor: "var(--color-primary)",
                       color: "var(--color-text)",
                     }}
                   >
@@ -552,7 +576,7 @@ export default function LiveQueuePage() {
                   >
                     <Link
                       href={`/incidents/${inc.id}`}
-                      className="inline-flex h-10 items-center gap-1.5 rounded-[var(--radius-md)] border px-3 text-sm font-medium"
+                      className="cs-btn-3d inline-flex h-10 items-center gap-1.5 rounded-[var(--radius-md)] border px-3 text-sm font-medium"
                       style={{
                         backgroundColor: "var(--color-surface-subtle)",
                         borderColor: "var(--color-border)",

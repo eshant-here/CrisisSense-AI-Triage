@@ -201,6 +201,55 @@ body {
   animation: csRadarSpin 6s linear infinite;
 }
 
+@keyframes csPageEnter3D {
+  0% {
+    opacity: 0;
+    transform: perspective(1400px) translateY(14px) translateZ(-28px) rotateX(2.4deg) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1400px) translateY(0) translateZ(0) rotateX(0deg) scale(1);
+  }
+}
+
+@keyframes csOrbitSpin3D {
+  0% {
+    transform: perspective(600px) rotateX(62deg) rotateZ(0deg);
+  }
+  100% {
+    transform: perspective(600px) rotateX(62deg) rotateZ(360deg);
+  }
+}
+
+@keyframes csRouteSweep {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}
+
+.cs-page-3d {
+  transform-origin: top center;
+  animation: csPageEnter3D 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cs-orbit-3d {
+  animation: csOrbitSpin3D 2.4s linear infinite;
+}
+
+.cs-route-sweep {
+  animation: csRouteSweep 650ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.cs-glass-panel {
+  background: color-mix(in srgb, var(--color-surface) 84%, transparent);
+  backdrop-filter: blur(12px);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

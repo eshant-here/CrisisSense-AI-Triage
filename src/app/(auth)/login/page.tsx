@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ShieldAlert } from "lucide-react";
+import { CheckCircle2, Lock, Radio, ShieldAlert } from "lucide-react";
 import { Button, Card, Input, Toast } from "@/components/ui";
 import { useLocale } from "@/components/layout/LocaleProvider";
 
@@ -17,12 +17,14 @@ export default function LoginPage() {
   const [fullName, setFullName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [authStage, setAuthStage] = useState<"idle" | "authenticating" | "initializing">("idle");
   const [toast, setToast] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setIsLoading(true);
+    setAuthStage("authenticating");
 
     try {
       const endpoint = mode === "login" ? "/api/v1/auth/login" : "/api/v1/auth/register";
@@ -40,15 +42,18 @@ export default function LoginPage() {
       const data = await res.json();
       if (!res.ok) {
         setError(data.error?.message ?? t.login.authFailed);
+        setAuthStage("idle");
         setIsLoading(false);
         return;
       }
 
+      setAuthStage("initializing");
       setToast(mode === "login" ? "Signed in to CrisisSense." : "Operator account created.");
       router.push("/");
       router.refresh();
     } catch {
       setError(t.login.networkError);
+      setAuthStage("idle");
       setIsLoading(false);
     }
   };
@@ -221,6 +226,105 @@ export default function LoginPage() {
           </div>
         </Card>
       </div>
+
+      {authStage !== "idle" && (
+        <div
+          role="status"
+          aria-live="polite"
+          aria-label="Signing in and loading command queue"
+          className="cs-glass-panel cs-modal-in fixed inset-x-0 bottom-0 top-[33px] z-50 flex flex-col items-center justify-center p-6"
+        >
+          <div className="relative mb-6 flex h-32 w-32 items-center justify-center">
+            <div
+              aria-hidden="true"
+              className="cs-orbit-3d absolute inset-0 rounded-full border-2"
+              style={{
+                borderColor: "color-mix(in srgb, var(--color-primary) 55%, transparent)",
+                borderTopColor: "var(--color-primary)",
+                boxShadow: "0 0 28px -4px color-mix(in srgb, var(--color-primary) 55%, transparent)",
+              }}
+            />
+            <div
+              aria-hidden="true"
+              className="cs-radar-sweep absolute inset-3 rounded-full border border-dashed"
+              style={{ borderColor: "color-mix(in srgb, var(--color-primary) 45%, transparent)" }}
+            />
+            <span
+              className="relative flex h-14 w-14 items-center justify-center rounded-[var(--radius-md)] border"
+              style={{
+                background:
+                  "linear-gradient(135deg, var(--color-primary), color-mix(in srgb, var(--color-primary) 72%, #000000))",
+                borderColor: "color-mix(in srgb, var(--color-primary) 75%, #ffffff)",
+                color: "#F8FAFC",
+                boxShadow: "0 10px 24px -4px color-mix(in srgb, var(--color-primary) 60%, transparent)",
+              }}
+            >
+              <ShieldAlert className="h-7 w-7" aria-hidden="true" />
+            </span>
+          </div>
+
+          <div
+            className="w-full max-w-[380px] rounded-[var(--radius-lg)] border p-5"
+            style={{
+              backgroundColor: "var(--color-surface)",
+              borderColor: "color-mix(in srgb, var(--color-primary) 45%, var(--color-border))",
+              boxShadow: "var(--shadow-lg)",
+            }}
+          >
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h2 className="text-base font-bold tracking-tight" style={{ color: "var(--color-text)" }}>
+                {authStage === "authenticating"
+                  ? "Authenticating Operator Session..."
+                  : "Loading Command Queue..."}
+              </h2>
+              <span className="relative flex h-2.5 w-2.5" aria-hidden="true">
+                <span
+                  className="cs-beacon-ring absolute inset-0 rounded-full"
+                  style={{
+                    backgroundColor:
+                      authStage === "initializing" ? "var(--color-success)" : "var(--color-primary)",
+                  }}
+                />
+                <span
+                  className="relative inline-flex h-2.5 w-2.5 rounded-full"
+                  style={{
+                    backgroundColor:
+                      authStage === "initializing" ? "var(--color-success)" : "var(--color-primary)",
+                  }}
+                />
+              </span>
+            </div>
+
+            <div className="cs-shimmer mb-4 h-1.5 w-full rounded-[var(--radius-full)]" />
+
+            <ul className="flex flex-col gap-2.5 text-xs">
+              <li className="flex items-center gap-2" style={{ color: "var(--color-text)" }}>
+                {authStage === "initializing" ? (
+                  <CheckCircle2 className="h-4 w-4 shrink-0" style={{ color: "var(--color-success)" }} aria-hidden="true" />
+                ) : (
+                  <Lock className="h-4 w-4 shrink-0 animate-pulse" style={{ color: "var(--color-primary)" }} aria-hidden="true" />
+                )}
+                <span>Verifying credentials &amp; operator RBAC</span>
+              </li>
+              <li
+                className="flex items-center gap-2"
+                style={{
+                  color: authStage === "initializing" ? "var(--color-text)" : "var(--color-text-muted)",
+                }}
+              >
+                <Radio
+                  className={`h-4 w-4 shrink-0 ${authStage === "initializing" ? "animate-pulse" : ""}`}
+                  style={{
+                    color: authStage === "initializing" ? "var(--color-primary)" : "var(--color-text-muted)",
+                  }}
+                  aria-hidden="true"
+                />
+                <span>Initializing Live Triage Command Queue</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      )}
 
       {toast && (
         <div className="fixed bottom-4 right-4 z-50">

@@ -82,7 +82,7 @@ export default function AuditLogPage() {
           </p>
         </Card>
       ) : (
-        <Card>
+        <Card accent="Medium">
           {loading ? (
             <div className="flex flex-col gap-3" aria-busy="true" aria-label="Loading audit trail">
               {[1, 2, 3, 4].map((n) => (

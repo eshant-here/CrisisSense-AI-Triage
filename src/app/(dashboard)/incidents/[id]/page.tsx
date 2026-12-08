@@ -225,7 +225,10 @@ export default function IncidentDetailPage() {
       <Card accent={detail.urgency as "Critical" | "High" | "Medium" | "Low"}>
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={detail.urgency.toLowerCase() as "critical" | "high" | "medium" | "low"}>
+            <Badge
+              tone={detail.urgency.toLowerCase() as "critical" | "high" | "medium" | "low"}
+              pulse={detail.urgency === "Critical"}
+            >
               {detail.urgency.toUpperCase()}
             </Badge>
             <h1 className="font-mono-code text-xl font-bold">{detail.shortCode}</h1>
@@ -287,10 +290,11 @@ export default function IncidentDetailPage() {
                 {detail.resourceSuggestions.map((s) => (
                   <div
                     key={s.id}
-                    className="rounded-[var(--radius-md)] border p-3"
+                    className="cs-card-3d rounded-[var(--radius-md)] border border-l-4 p-3"
                     style={{
                       backgroundColor: "var(--color-surface-subtle)",
                       borderColor: "var(--color-border)",
+                      borderLeftColor: "var(--color-primary)",
                     }}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -352,16 +356,31 @@ export default function IncidentDetailPage() {
                 No pipeline traces recorded (seeded sample incident).
               </p>
             ) : (
-              <div className="flex flex-col gap-3">
+              <div
+                className="relative flex flex-col gap-3 border-l-2 pl-5"
+                style={{ borderColor: "color-mix(in srgb, var(--color-primary) 40%, var(--color-border))" }}
+              >
                 {traces.map((tr) => (
                   <div
                     key={tr.id}
-                    className="rounded-[var(--radius-md)] border p-3 text-xs"
+                    className="cs-card-3d relative rounded-[var(--radius-md)] border p-3 text-xs"
                     style={{
                       backgroundColor: "var(--color-surface-subtle)",
                       borderColor: "var(--color-border)",
                     }}
                   >
+                    <span
+                      aria-hidden="true"
+                      className="font-mono-code absolute -left-[31px] top-3 flex h-5 w-5 items-center justify-center rounded-full border text-[10px] font-bold"
+                      style={{
+                        backgroundColor: "var(--color-surface)",
+                        borderColor: tr.status === "SUCCESS" ? "var(--color-primary)" : "var(--color-warning)",
+                        color: tr.status === "SUCCESS" ? "var(--color-primary)" : "var(--color-warning)",
+                        boxShadow: "0 0 10px color-mix(in srgb, var(--color-primary) 35%, transparent)",
+                      }}
+                    >
+                      {tr.stageOrder}
+                    </span>
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-mono-code font-semibold">
                         {tr.stageOrder}. {tr.agentName} ({tr.promptVersion})

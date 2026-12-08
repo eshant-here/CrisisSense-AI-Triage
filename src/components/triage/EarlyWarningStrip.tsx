@@ -24,7 +24,7 @@ export function EarlyWarningStrip({ zones }: EarlyWarningStripProps) {
   if (zones.length === 0) return null;
 
   return (
-    <Card>
+    <Card accent="High">
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -42,10 +42,16 @@ export function EarlyWarningStrip({ zones }: EarlyWarningStripProps) {
           {zones.slice(0, 3).map((z) => (
             <div
               key={z.zone}
-              className="flex flex-col justify-between gap-2 rounded-[var(--radius-md)] border p-3 text-xs"
+              className="cs-card-3d flex flex-col justify-between gap-2 rounded-[var(--radius-md)] border p-3 text-xs"
               style={{
-                backgroundColor: "var(--color-surface-subtle)",
-                borderColor: "var(--color-border)",
+                background:
+                  z.surge_level === "SURGE_ALERT"
+                    ? "linear-gradient(135deg, color-mix(in srgb, var(--color-error) 10%, var(--color-surface-subtle)), var(--color-surface-subtle))"
+                    : "var(--color-surface-subtle)",
+                borderColor:
+                  z.surge_level === "SURGE_ALERT"
+                    ? "color-mix(in srgb, var(--color-error) 45%, var(--color-border))"
+                    : "var(--color-border)",
               }}
             >
               <div className="flex items-center justify-between gap-2">
@@ -60,6 +66,7 @@ export function EarlyWarningStrip({ zones }: EarlyWarningStripProps) {
                         ? "warning"
                         : "neutral"
                   }
+                  pulse={z.surge_level === "SURGE_ALERT"}
                 >
                   {z.surge_level === "SURGE_ALERT"
                     ? "SURGE"
@@ -101,6 +108,7 @@ export function EarlyWarningStrip({ zones }: EarlyWarningStripProps) {
                         ? "warning"
                         : "neutral"
                   }
+                  pulse={z.incoming_storm_risk === "SEVERE"}
                 >
                   {z.incoming_storm_risk}
                 </Badge>

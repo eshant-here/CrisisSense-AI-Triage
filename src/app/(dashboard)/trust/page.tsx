@@ -108,7 +108,7 @@ export default function TrustPanelPage() {
 
       {/* KPI Metrics */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Card>
+        <Card accent="Low" interactive>
           <p className="text-xs font-semibold uppercase" style={{ color: "var(--color-text-muted)" }}>
             Schema Validity
           </p>
@@ -116,7 +116,7 @@ export default function TrustPanelPage() {
             {latestRun ? `${Math.round(latestRun.schemaValidityRate * 100)}%` : "—"}
           </p>
         </Card>
-        <Card>
+        <Card accent="Medium" interactive>
           <p className="text-xs font-semibold uppercase" style={{ color: "var(--color-text-muted)" }}>
             Urgency Accuracy
           </p>
@@ -124,7 +124,7 @@ export default function TrustPanelPage() {
             {latestRun ? `${Math.round(latestRun.urgencyAccuracy * 100)}%` : "—"}
           </p>
         </Card>
-        <Card>
+        <Card accent={latestRun && latestRun.hallucinationRate > 0 ? "Critical" : "Low"} interactive>
           <p className="text-xs font-semibold uppercase" style={{ color: "var(--color-text-muted)" }}>
             Hallucination Rate
           </p>
@@ -140,7 +140,7 @@ export default function TrustPanelPage() {
             {latestRun ? `${Math.round(latestRun.hallucinationRate * 100)}%` : "—"}
           </p>
         </Card>
-        <Card>
+        <Card accent="High" interactive>
           <p className="text-xs font-semibold uppercase" style={{ color: "var(--color-text-muted)" }}>
             Fallback Rate
           </p>
