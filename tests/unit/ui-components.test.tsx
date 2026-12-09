@@ -8,6 +8,7 @@ import { LocaleToggle } from "@/components/layout/LocaleToggle";
 import { Badge, Button, Card, Input } from "@/components/ui";
 import { EditIncidentModal } from "@/components/incident/EditIncidentModal";
 import { EarlyWarningStrip } from "@/components/triage/EarlyWarningStrip";
+import { VerifiedIncidentMap } from "@/components/map/VerifiedIncidentMap";
 import GlobalLoading from "@/app/loading";
 
 describe("Phase 1 Safety Shell & DESIGN.md UI Primitives", () => {
@@ -84,6 +85,47 @@ describe("Phase 1 Safety Shell & DESIGN.md UI Primitives", () => {
     expect(loadContainer.querySelector('[role="status"]')).not.toBeNull();
     expect(loadContainer.querySelector(".cs-shimmer")).not.toBeNull();
     expect(screen.getByText("Loading Workspace...")).toBeInTheDocument();
+  });
+
+  it("uses NASA GIBS default latest pass URL and falls back to VIIRS on tile error", () => {
+    const origResizeObserver = globalThis.ResizeObserver;
+    globalThis.ResizeObserver = class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver;
+
+    try {
+      const incident = {
+        id: "550e8400-e29b-41d4-a716-446655440000",
+        short_code: "CS-1001",
+        urgency: "Critical" as const,
+        location_verified: "Salt Lake Sector V, Kolkata",
+        latitude: 22.5735,
+        longitude: 88.4331,
+        people_count: 4,
+        reason: "Flooding reported.",
+        duplicate_count: 1,
+      };
+
+      const { container } = render(
+        <VerifiedIncidentMap incidents={[incident]} selected={incident} onSelect={() => {}} />
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "NASA Daily" }));
+      const imgs = container.querySelectorAll("img");
+      expect(imgs.length).toBeGreaterThan(0);
+      expect(imgs[0].getAttribute("src")).toContain(
+        "MODIS_Terra_CorrectedReflectance_TrueColor/default/default/GoogleMapsCompatible_Level9/"
+      );
+
+      fireEvent.error(imgs[0]);
+      expect(imgs[0].getAttribute("src")).toContain(
+        "VIIRS_SNPP_CorrectedReflectance_TrueColor/default/default/GoogleMapsCompatible_Level9/"
+      );
+    } finally {
+      globalThis.ResizeObserver = origResizeObserver;
+    }
   });
 
   it("renders and toggles advisory resources_needed chips in EditIncidentModal", () => {

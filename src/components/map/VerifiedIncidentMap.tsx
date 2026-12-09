@@ -43,19 +43,20 @@ const URGENCY_COLOR: Record<string, string> = {
 
 const TILE_SIZE = 256;
 
-function getYesterdayUtcDate(): string {
-  const d = new Date(Date.now() - 24 * 60 * 60 * 1000);
-  return d.toISOString().slice(0, 10);
-}
-
-function getTileUrl(layer: MapLayerMode, z: number, tx: number, ty: number, nasaDate: string): string {
+function getTileUrl(layer: MapLayerMode, z: number, tx: number, ty: number): string {
   if (layer === "satellite") {
     return `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${ty}/${tx}`;
   }
   if (layer === "nasa_daily") {
-    return `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Terra_CorrectedReflectance_TrueColor/default/${nasaDate}/GoogleMapsCompatible_Level9/${z}/${ty}/${tx}.jpg`;
+    // Use "default" as the WMTS time token so NASA GIBS always serves the latest available pass,
+    // regardless of client clock drift or regional pass processing lag.
+    return `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Terra_CorrectedReflectance_TrueColor/default/default/GoogleMapsCompatible_Level9/${z}/${ty}/${tx}.jpg`;
   }
   return `https://tile.openstreetmap.org/${z}/${tx}/${ty}.png`;
+}
+
+function getNasaBackupTileUrl(z: number, tx: number, ty: number): string {
+  return `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_SNPP_CorrectedReflectance_TrueColor/default/default/GoogleMapsCompatible_Level9/${z}/${ty}/${tx}.jpg`;
 }
 
 function latLonToWorldPx(lat: number, lon: number, zoom: number): { x: number; y: number } {
@@ -98,8 +99,8 @@ export function VerifiedIncidentMap({
   const [dragStart, setDragStart] = useState<{ x: number; y: number; cx: number; cy: number } | null>(
     null
   );
+  const [tileErrors, setTileErrors] = useState(0);
 
-  const nasaDate = getYesterdayUtcDate();
   const maxZoom = layer === "nasa_daily" ? 9 : 17;
 
   useEffect(() => {
@@ -124,6 +125,7 @@ export function VerifiedIncidentMap({
   }, []);
 
   const switchLayer = (nextLayer: MapLayerMode) => {
+    setTileErrors(0);
     setLayer(nextLayer);
     if (nextLayer === "nasa_daily") {
       setZoom((z) => Math.min(9, z));
@@ -261,7 +263,7 @@ export function VerifiedIncidentMap({
         >
           {layer === "satellite"
             ? "Satellite Reference (Esri World Imagery): High-resolution terrain/buildings for 1–2 km rescue routing. Pre-disaster imagery — verify live flood depth in field."
-            : `NASA GIBS Daily MODIS (${nasaDate}): Near-real-time regional optical pass (250m resolution, max zoom 9). Thick storm clouds may obscure ground.`}
+            : "NASA GIBS Daily MODIS (Latest Available Pass): Near-real-time regional optical pass (250m resolution, max zoom 9). Thick storm clouds may obscure ground."}
         </div>
       )}
 
@@ -296,12 +298,19 @@ export function VerifiedIncidentMap({
         {tiles.map((tile) => (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            key={`${layer}-${zoom}-${tile.tx}-${tile.ty}-${Math.round(tile.left)}`}
-            src={getTileUrl(layer, zoom, tile.tx, tile.ty, nasaDate)}
+            key={`${layer}-${zoom}-${tile.tx}-${tile.ty}`}
+            src={getTileUrl(layer, zoom, tile.tx, tile.ty)}
             alt=""
             draggable={false}
             onError={(e) => {
-              (e.currentTarget as HTMLImageElement).style.display = "none";
+              const img = e.currentTarget as HTMLImageElement;
+              if (layer === "nasa_daily" && img.dataset.fallbackTried !== "1") {
+                img.dataset.fallbackTried = "1";
+                img.src = getNasaBackupTileUrl(zoom, tile.tx, tile.ty);
+                return;
+              }
+              img.style.display = "none";
+              setTileErrors((c) => c + 1);
             }}
             className="pointer-events-none absolute h-[256px] w-[256px] max-w-none"
             style={{
@@ -310,6 +319,22 @@ export function VerifiedIncidentMap({
             }}
           />
         ))}
+
+        {tileErrors > 0 && (
+          <div
+            role="status"
+            className="pointer-events-auto absolute left-3 top-3 z-20 rounded-[var(--radius-md)] border px-2.5 py-1.5 text-[11px] font-medium"
+            style={{
+              backgroundColor: "var(--color-warning-bg)",
+              borderColor: "var(--color-warning)",
+              color: "var(--color-warning)",
+            }}
+          >
+            {layer === "nasa_daily"
+              ? "Some NASA GIBS tiles are unavailable offline or blocked; try Street (OSM) or Satellite."
+              : "Map tiles failed to load (network offline or tile server blocked)."}
+          </div>
+        )}
 
         {/* 1 km & 2 km Concentric Rescue Radius Overlay */}
         {showRadius && selected && r2km >= 16 && (
@@ -439,7 +464,10 @@ export function VerifiedIncidentMap({
         <div className="absolute right-3 top-3 z-20 flex flex-col gap-1.5">
           <button
             type="button"
-            onClick={() => setZoom((z) => Math.min(maxZoom, z + 1))}
+            onClick={() => {
+              setTileErrors(0);
+              setZoom((z) => Math.min(maxZoom, z + 1));
+            }}
             aria-label="Zoom in"
             className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] border shadow-sm"
             style={{
@@ -452,7 +480,10 @@ export function VerifiedIncidentMap({
           </button>
           <button
             type="button"
-            onClick={() => setZoom((z) => Math.max(5, z - 1))}
+            onClick={() => {
+              setTileErrors(0);
+              setZoom((z) => Math.max(5, z - 1));
+            }}
             aria-label="Zoom out"
             className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] border shadow-sm"
             style={{
