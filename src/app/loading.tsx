@@ -1,5 +1,6 @@
 import React from "react";
-import { Loader2, ShieldAlert } from "lucide-react";
+import Image from "next/image";
+import { Loader2 } from "lucide-react";
 
 export default function GlobalLoading() {
   return (
@@ -17,15 +18,14 @@ export default function GlobalLoading() {
           boxShadow: "var(--shadow-md)",
         }}
       >
-        <span
-          className="flex h-11 w-11 items-center justify-center rounded-[var(--radius-md)]"
-          style={{
-            backgroundColor: "var(--color-primary)",
-            color: "#F8FAFC",
-          }}
-        >
-          <ShieldAlert className="h-5 w-5" aria-hidden="true" />
-        </span>
+        <Image
+          src="/crisissense-logo.png"
+          alt="CrisisSense logo"
+          width={48}
+          height={48}
+          unoptimized
+          className="h-12 w-12 object-contain"
+        />
 
         <div className="flex items-center gap-2">
           <Loader2 className="h-4 w-4 animate-spin" style={{ color: "var(--color-primary)" }} aria-hidden="true" />

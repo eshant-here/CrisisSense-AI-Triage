@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Activity, History, ListChecks, LogOut, Map, Menu, Send, ShieldAlert, ShieldCheck, X } from "lucide-react";
+import { Activity, History, ListChecks, LogOut, Map, Menu, Send, ShieldCheck, X } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
 import { LocaleToggle } from "./LocaleToggle";
 import { useLocale } from "./LocaleProvider";
@@ -122,18 +123,15 @@ export function Navbar() {
     >
       <div className="mx-auto flex h-[60px] max-w-[1360px] items-center justify-between gap-3 px-4">
         <div className="flex items-center gap-6">
-          <Link href={showAppNav ? "/" : "/login"} className="flex items-center gap-2 font-bold tracking-tight" style={{ color: "var(--color-text)" }}>
-            <span
-              className="cs-btn-3d flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] border"
-              style={{
-                background: "linear-gradient(135deg, var(--color-primary), color-mix(in srgb, var(--color-primary) 75%, #000000))",
-                borderColor: "color-mix(in srgb, var(--color-primary) 70%, #ffffff)",
-                color: "#F8FAFC",
-                boxShadow: "0 4px 12px -2px color-mix(in srgb, var(--color-primary) 45%, transparent)",
-              }}
-            >
-              <ShieldAlert className="h-4 w-4" aria-hidden="true" />
-            </span>
+          <Link href={showAppNav ? "/" : "/login"} className="flex items-center gap-2.5 font-bold tracking-tight" style={{ color: "var(--color-text)" }}>
+            <Image
+              src="/crisissense-logo.png"
+              alt="CrisisSense logo"
+              width={34}
+              height={34}
+              unoptimized
+              className="h-[34px] w-[34px] shrink-0 object-contain"
+            />
             <span className="text-base sm:text-lg">CrisisSense</span>
           </Link>
 

@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Loader2, Lock, Radio, ShieldAlert } from "lucide-react";
+import { CheckCircle2, Loader2, Lock, Radio } from "lucide-react";
 import { Button, Card, Input, Toast } from "@/components/ui";
 import { useLocale } from "@/components/layout/LocaleProvider";
 
@@ -67,15 +68,14 @@ export default function LoginPage() {
         <Card>
           <div className="flex flex-col gap-5">
             <div className="flex flex-col items-center text-center">
-              <span
-                className="mb-3 flex h-11 w-11 items-center justify-center rounded-[var(--radius-md)]"
-                style={{
-                  backgroundColor: "var(--color-primary)",
-                  color: "#F8FAFC",
-                }}
-              >
-                <ShieldAlert className="h-5 w-5" aria-hidden="true" />
-              </span>
+              <Image
+                src="/crisissense-logo.png"
+                alt="CrisisSense logo"
+                width={56}
+                height={56}
+                unoptimized
+                className="mb-3 h-14 w-14 object-contain"
+              />
               <h1 className="text-2xl font-bold tracking-tight" style={{ color: "var(--color-text)" }}>
                 {t.login.title}
               </h1>
@@ -210,15 +210,14 @@ export default function LoginPage() {
             }}
           >
             <div className="mb-4 flex items-center gap-3">
-              <span
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)]"
-                style={{
-                  backgroundColor: "var(--color-primary)",
-                  color: "#F8FAFC",
-                }}
-              >
-                <ShieldAlert className="h-5 w-5" aria-hidden="true" />
-              </span>
+              <Image
+                src="/crisissense-logo.png"
+                alt="CrisisSense logo"
+                width={40}
+                height={40}
+                unoptimized
+                className="h-10 w-10 shrink-0 object-contain"
+              />
               <div className="min-w-0 flex-1">
                 <h2 className="text-base font-semibold tracking-tight" style={{ color: "var(--color-text)" }}>
                   {authStage === "authenticating"
