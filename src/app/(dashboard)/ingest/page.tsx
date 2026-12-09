@@ -661,12 +661,12 @@ export default function IngestPage() {
 
         {/* Right: Live Extraction Preview */}
         <div className="lg:col-span-5">
-          <Card accent="Medium">
+          <Card>
             <div className="mb-3 flex items-center justify-between gap-2">
               <h2 className="text-lg font-semibold" style={{ color: "var(--color-text)" }}>
                 {t.ingest.previewTitle}
               </h2>
-              <Badge tone={preview ? "success" : "neutral"} pulse={Boolean(preview)}>
+              <Badge tone={preview ? "success" : "neutral"}>
                 {preview ? "Extracted" : "Standby"}
               </Badge>
             </div>
@@ -686,7 +686,7 @@ export default function IngestPage() {
                   Submit a message or run Simulate Night to inspect the 5-agent extraction schema, PII masking, and verification flags.
                 </p>
                 <div
-                  className="flex flex-col gap-2 rounded-[var(--radius-md)] border p-3"
+                  className="divide-y rounded-[var(--radius-md)] border"
                   style={{
                     backgroundColor: "var(--color-surface-subtle)",
                     borderColor: "var(--color-border)",
@@ -701,21 +701,12 @@ export default function IngestPage() {
                   ].map((stage) => (
                     <div
                       key={stage.step}
-                      className="flex items-center justify-between gap-2 rounded-[var(--radius-sm)] border px-2.5 py-1.5 text-xs"
-                      style={{
-                        backgroundColor: "var(--color-surface)",
-                        borderColor: "var(--color-border)",
-                      }}
+                      className="flex items-center justify-between gap-3 px-3 py-2 text-xs"
+                      style={{ borderColor: "var(--color-border)" }}
                     >
                       <div className="flex items-center gap-2 min-w-0">
-                        <span
-                          className="font-mono-code flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold"
-                          style={{
-                            backgroundColor: "color-mix(in srgb, var(--color-primary) 15%, var(--color-surface-subtle))",
-                            color: "var(--color-primary)",
-                          }}
-                        >
-                          {stage.step}
+                        <span className="font-mono-code font-bold" style={{ color: "var(--color-primary)" }}>
+                          0{stage.step}
                         </span>
                         <span className="font-semibold" style={{ color: "var(--color-text)" }}>
                           {stage.name}

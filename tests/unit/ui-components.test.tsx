@@ -81,9 +81,9 @@ describe("Phase 1 Safety Shell & DESIGN.md UI Primitives", () => {
     expect(screen.getByText("SURGE")).toBeInTheDocument();
 
     const { container: loadContainer } = render(<GlobalLoading />);
-    expect(loadContainer.querySelector(".cs-orbit-3d")).not.toBeNull();
+    expect(loadContainer.querySelector('[role="status"]')).not.toBeNull();
     expect(loadContainer.querySelector(".cs-shimmer")).not.toBeNull();
-    expect(screen.getByText("Loading Tactical Workspace...")).toBeInTheDocument();
+    expect(screen.getByText("Loading Workspace...")).toBeInTheDocument();
   });
 
   it("renders and toggles advisory resources_needed chips in EditIncidentModal", () => {

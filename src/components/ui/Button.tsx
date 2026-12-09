@@ -17,7 +17,7 @@ const VARIANT_STYLES: Record<ButtonVariant, React.CSSProperties> = {
     backgroundColor: "var(--color-primary)",
     color: "#F8FAFC",
     borderColor: "transparent",
-    boxShadow: "0 6px 16px -6px color-mix(in srgb, var(--color-primary) 60%, transparent)",
+    boxShadow: "var(--shadow-sm)",
   },
   secondary: {
     backgroundColor: "var(--color-surface-subtle)",
@@ -29,7 +29,7 @@ const VARIANT_STYLES: Record<ButtonVariant, React.CSSProperties> = {
     backgroundColor: "var(--color-error)",
     color: "#F8FAFC",
     borderColor: "transparent",
-    boxShadow: "0 6px 16px -6px color-mix(in srgb, var(--color-error) 55%, transparent)",
+    boxShadow: "var(--shadow-sm)",
   },
   ghost: {
     backgroundColor: "transparent",

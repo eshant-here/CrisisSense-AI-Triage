@@ -30,7 +30,7 @@ export function EarlyWarningStrip({ zones, layout = "grid" }: EarlyWarningStripP
       : "grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3";
 
   return (
-    <Card accent="High">
+    <Card>
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -52,13 +52,10 @@ export function EarlyWarningStrip({ zones, layout = "grid" }: EarlyWarningStripP
               key={z.zone}
               className="cs-card-3d flex flex-col justify-between gap-2 rounded-[var(--radius-md)] border p-3 text-xs"
               style={{
-                background:
-                  z.surge_level === "SURGE_ALERT"
-                    ? "linear-gradient(135deg, color-mix(in srgb, var(--color-error) 10%, var(--color-surface-subtle)), var(--color-surface-subtle))"
-                    : "var(--color-surface-subtle)",
+                backgroundColor: "var(--color-surface-subtle)",
                 borderColor:
                   z.surge_level === "SURGE_ALERT"
-                    ? "color-mix(in srgb, var(--color-error) 45%, var(--color-border))"
+                    ? "var(--color-error)"
                     : "var(--color-border)",
               }}
             >

@@ -3,7 +3,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  Activity,
   AlertTriangle,
   CheckCircle2,
   Copy,
@@ -281,31 +280,9 @@ export default function LiveQueuePage() {
   return (
     <div className="flex flex-col gap-5">
       {/* Command Header */}
-      <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <div className="mb-1.5 flex items-center gap-2">
-            <span
-              className="inline-flex items-center gap-1.5 rounded-[var(--radius-full)] border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider"
-              style={{
-                backgroundColor: "color-mix(in srgb, var(--color-primary) 10%, var(--color-surface))",
-                borderColor: "color-mix(in srgb, var(--color-primary) 30%, var(--color-border))",
-                color: "var(--color-primary)",
-              }}
-            >
-              <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
-                <span
-                  className="cs-beacon-ring absolute inset-0 rounded-full"
-                  style={{ backgroundColor: "var(--color-primary)" }}
-                />
-                <span
-                  className="relative inline-flex h-1.5 w-1.5 rounded-full"
-                  style={{ backgroundColor: "var(--color-primary)" }}
-                />
-              </span>
-              Control Room Telemetry
-            </span>
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl" style={{ color: "var(--color-text)" }}>
+          <h1 className="text-2xl font-bold tracking-tight" style={{ color: "var(--color-text)" }}>
             {t.queue.title}
           </h1>
           <p className="mt-1 text-sm" style={{ color: "var(--color-text-muted)" }}>
@@ -328,7 +305,7 @@ export default function LiveQueuePage() {
             style={{
               backgroundColor: "var(--color-primary)",
               color: "#F8FAFC",
-              boxShadow: "0 6px 16px -4px color-mix(in srgb, var(--color-primary) 55%, transparent)",
+              boxShadow: "var(--shadow-sm)",
             }}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
@@ -337,129 +314,82 @@ export default function LiveQueuePage() {
         </div>
       </section>
 
-      {/* KPI Telemetry Strip */}
-      <section aria-label="Queue summary metrics" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {/* KPI Summary Strip */}
+      <section aria-label="Queue summary metrics" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Card accent="Critical" interactive>
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-start justify-between gap-2">
             <div>
-              <div className="flex items-center gap-1.5">
-                <Flame className="h-3.5 w-3.5" style={{ color: "var(--color-error)" }} aria-hidden="true" />
-                <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--color-text-muted)" }}>
-                  {t.queue.criticalOpen}
-                </p>
-              </div>
-              <div className="mt-1.5 flex items-baseline gap-2">
-                <p className="text-3xl font-bold tracking-tight" style={{ color: "var(--color-error)" }}>
-                  {summary.critical_open}
-                </p>
-                {summary.critical_open > 0 && (
-                  <span className="relative flex h-2 w-2" aria-hidden="true">
-                    <span
-                      className="cs-beacon-ring absolute inset-0 rounded-full"
-                      style={{ backgroundColor: "var(--color-error)" }}
-                    />
-                    <span
-                      className="relative inline-flex h-2 w-2 rounded-full"
-                      style={{ backgroundColor: "var(--color-error)" }}
-                    />
-                  </span>
-                )}
-              </div>
+              <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--color-text-muted)" }}>
+                {t.queue.criticalOpen}
+              </p>
+              <p className="mt-1.5 font-mono-code text-2xl font-bold tabular-nums" style={{ color: "var(--color-error)" }}>
+                {summary.critical_open}
+              </p>
               <p className="mt-0.5 text-[11px]" style={{ color: "var(--color-text-muted)" }}>
-                Immediate life-safety tier
+                Immediate priority
               </p>
             </div>
-            <TelemetryRing
-              value={summary.critical_open}
-              max={Math.max(1, summary.total_open)}
-              color="var(--color-error)"
-            />
+            <Flame className="h-4 w-4 shrink-0" style={{ color: "var(--color-error)" }} aria-hidden="true" />
           </div>
         </Card>
 
         <Card accent="High" interactive>
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-start justify-between gap-2">
             <div>
-              <div className="flex items-center gap-1.5">
-                <AlertTriangle className="h-3.5 w-3.5" style={{ color: "var(--color-warning)" }} aria-hidden="true" />
-                <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--color-text-muted)" }}>
-                  {t.queue.needsVerification}
-                </p>
-              </div>
-              <p className="mt-1.5 text-3xl font-bold tracking-tight" style={{ color: "var(--color-warning)" }}>
+              <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--color-text-muted)" }}>
+                {t.queue.needsVerification}
+              </p>
+              <p className="mt-1.5 font-mono-code text-2xl font-bold tabular-nums" style={{ color: "var(--color-warning)" }}>
                 {summary.needs_verification}
               </p>
               <p className="mt-0.5 text-[11px]" style={{ color: "var(--color-text-muted)" }}>
-                Awaiting human sign-off
+                Awaiting sign-off
               </p>
             </div>
-            <TelemetryRing
-              value={summary.needs_verification}
-              max={Math.max(1, summary.total_open)}
-              color="var(--color-warning)"
-            />
+            <AlertTriangle className="h-4 w-4 shrink-0" style={{ color: "var(--color-warning)" }} aria-hidden="true" />
           </div>
         </Card>
 
-        <Card accent="Low" interactive>
-          <div className="flex items-center justify-between gap-3">
+        <Card interactive>
+          <div className="flex items-start justify-between gap-2">
             <div>
-              <div className="flex items-center gap-1.5">
-                <ShieldCheck className="h-3.5 w-3.5" style={{ color: "var(--color-success)" }} aria-hidden="true" />
-                <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--color-text-muted)" }}>
-                  {t.queue.verifiedLocations}
-                </p>
-              </div>
-              <p className="mt-1.5 text-3xl font-bold tracking-tight" style={{ color: "var(--color-success)" }}>
+              <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--color-text-muted)" }}>
+                {t.queue.verifiedLocations}
+              </p>
+              <p className="mt-1.5 font-mono-code text-2xl font-bold tabular-nums" style={{ color: "var(--color-success)" }}>
                 {summary.verified_locations}
               </p>
               <p className="mt-0.5 text-[11px]" style={{ color: "var(--color-text-muted)" }}>
-                Geocoded &amp; plotted on map
+                Geocoded &amp; mappable
               </p>
             </div>
-            <TelemetryRing
-              value={summary.verified_locations}
-              max={Math.max(1, summary.total_open)}
-              color="var(--color-success)"
-            />
+            <ShieldCheck className="h-4 w-4 shrink-0" style={{ color: "var(--color-success)" }} aria-hidden="true" />
           </div>
         </Card>
 
-        <Card accent="Medium" interactive>
-          <div className="flex items-center justify-between gap-3">
+        <Card interactive>
+          <div className="flex items-start justify-between gap-2">
             <div>
-              <div className="flex items-center gap-1.5">
-                <Layers className="h-3.5 w-3.5" style={{ color: "var(--color-primary)" }} aria-hidden="true" />
-                <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--color-text-muted)" }}>
-                  {t.queue.totalOpen}
-                </p>
-              </div>
-              <p className="mt-1.5 text-3xl font-bold tracking-tight" style={{ color: "var(--color-primary)" }}>
+              <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--color-text-muted)" }}>
+                {t.queue.totalOpen}
+              </p>
+              <p className="mt-1.5 font-mono-code text-2xl font-bold tabular-nums" style={{ color: "var(--color-text)" }}>
                 {summary.total_open}
               </p>
               <p className="mt-0.5 text-[11px]" style={{ color: "var(--color-text-muted)" }}>
-                Active control-room stream
+                Active queue stream
               </p>
             </div>
-            <div
-              className="flex h-12 w-12 items-center justify-center rounded-[var(--radius-lg)] border"
-              style={{
-                backgroundColor: "color-mix(in srgb, var(--color-primary) 12%, var(--color-surface-subtle))",
-                borderColor: "color-mix(in srgb, var(--color-primary) 30%, var(--color-border))",
-                color: "var(--color-primary)",
-              }}
-              aria-hidden="true"
-            >
-              <Activity className="h-6 w-6" />
-            </div>
+            <Layers className="h-4 w-4 shrink-0" style={{ color: "var(--color-primary)" }} aria-hidden="true" />
           </div>
         </Card>
       </section>
 
       {/* Segmented Filter Command Bar */}
       <div
-        className="cs-glass-panel flex flex-col gap-3 rounded-[var(--radius-lg)] border p-2.5 lg:flex-row lg:items-center lg:justify-between"
+        className="flex flex-col gap-2.5 rounded-[var(--radius-lg)] border p-2.5 lg:flex-row lg:items-center lg:justify-between"
         style={{
+          backgroundColor: "var(--color-surface)",
           borderColor: "var(--color-border)",
           boxShadow: "var(--shadow-sm)",
         }}
@@ -654,15 +584,6 @@ export default function LiveQueuePage() {
                     {/* Card Header */}
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span
-                          className="font-mono-code rounded-[var(--radius-sm)] px-1.5 py-0.5 text-[11px] font-bold"
-                          style={{
-                            backgroundColor: "var(--color-surface-subtle)",
-                            color: "var(--color-text-muted)",
-                          }}
-                        >
-                          #{idx + 1}
-                        </span>
                         <Badge
                           tone={inc.urgency.toLowerCase() as "critical" | "high" | "medium" | "low"}
                           pulse={inc.urgency === "Critical"}
@@ -670,11 +591,13 @@ export default function LiveQueuePage() {
                           {inc.urgency.toUpperCase()}
                         </Badge>
                         <span className="font-mono-code text-sm font-bold" style={{ color: "var(--color-text)" }}>
-                          {inc.short_code}
+                          #{idx + 1} &middot; {inc.short_code}
                         </span>
-                        <Badge tone="neutral">{inc.detected_language}</Badge>
+                        <span className="font-mono-code text-xs" style={{ color: "var(--color-text-muted)" }}>
+                          {inc.detected_language}
+                        </span>
                         {inc.duplicate_count > 1 && (
-                          <Badge tone="medium">
+                          <Badge tone="neutral">
                             <Copy className="h-3 w-3" aria-hidden="true" />
                             {inc.duplicate_count} merged
                           </Badge>
@@ -702,42 +625,33 @@ export default function LiveQueuePage() {
                     </div>
 
                     {/* Citizen Quote */}
-                    <p
-                      className="border-l-2 pl-3 text-base font-medium leading-relaxed"
-                      style={{
-                        borderColor: "var(--color-border)",
-                        color: "var(--color-text)",
-                      }}
-                    >
+                    <p className="text-base font-medium leading-relaxed" style={{ color: "var(--color-text)" }}>
                       &ldquo;{inc.latest_masked_text}&rdquo;
                     </p>
 
-                    {/* Mandatory Reason */}
-                    <div
-                      className="rounded-[var(--radius-md)] border border-l-4 px-3 py-2 text-sm"
+                    {/* Mandatory Rationale */}
+                    <p
+                      className="border-l-2 pl-3 text-sm"
                       style={{
-                        background:
-                          "linear-gradient(90deg, color-mix(in srgb, var(--color-primary) 9%, var(--color-surface-subtle)), var(--color-surface-subtle))",
-                        borderColor: "var(--color-border)",
-                        borderLeftColor: "var(--color-primary)",
-                        color: "var(--color-text)",
+                        borderColor: "var(--color-primary)",
+                        color: "var(--color-text-muted)",
                       }}
                     >
-                      <span className="font-semibold" style={{ color: "var(--color-primary)" }}>
-                        AI Rationale:{" "}
+                      <span className="font-semibold" style={{ color: "var(--color-text)" }}>
+                        Reason:{" "}
                       </span>
                       {inc.reason}
-                    </div>
+                    </p>
 
-                    {/* Structured Fact Tiles */}
-                    <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-                      <div
-                        className="rounded-[var(--radius-md)] border px-2.5 py-2"
-                        style={{
-                          backgroundColor: "var(--color-surface-subtle)",
-                          borderColor: "var(--color-border)",
-                        }}
-                      >
+                    {/* Hairline-Divided Structured Metadata Row */}
+                    <div
+                      className="grid grid-cols-2 divide-y rounded-[var(--radius-md)] border text-xs sm:grid-cols-4 sm:divide-x sm:divide-y-0"
+                      style={{
+                        backgroundColor: "var(--color-surface-subtle)",
+                        borderColor: "var(--color-border)",
+                      }}
+                    >
+                      <div className="px-3 py-2" style={{ borderColor: "var(--color-border)" }}>
                         <span className="block text-[10px] font-semibold uppercase" style={{ color: "var(--color-text-muted)" }}>
                           Location
                         </span>
@@ -751,31 +665,19 @@ export default function LiveQueuePage() {
                         </span>
                       </div>
 
-                      <div
-                        className="rounded-[var(--radius-md)] border px-2.5 py-2"
-                        style={{
-                          backgroundColor: "var(--color-surface-subtle)",
-                          borderColor: "var(--color-border)",
-                        }}
-                      >
+                      <div className="px-3 py-2" style={{ borderColor: "var(--color-border)" }}>
                         <span className="block text-[10px] font-semibold uppercase" style={{ color: "var(--color-text-muted)" }}>
-                          People / Confidence
+                          People / Conf.
                         </span>
-                        <span className="font-mono-code mt-0.5 inline-flex items-center gap-1 font-semibold" style={{ color: "var(--color-text)" }}>
+                        <span className="font-mono-code mt-0.5 inline-flex items-center gap-1 font-semibold tabular-nums" style={{ color: "var(--color-text)" }}>
                           <Users className="h-3 w-3 shrink-0" aria-hidden="true" />
                           {inc.people_count ?? "?"} &bull; {Math.round(inc.confidence * 100)}%
                         </span>
                       </div>
 
-                      <div
-                        className="rounded-[var(--radius-md)] border px-2.5 py-2"
-                        style={{
-                          backgroundColor: "var(--color-surface-subtle)",
-                          borderColor: "var(--color-border)",
-                        }}
-                      >
+                      <div className="px-3 py-2" style={{ borderColor: "var(--color-border)" }}>
                         <span className="block text-[10px] font-semibold uppercase" style={{ color: "var(--color-text-muted)" }}>
-                          Severity Gauge
+                          Severity
                         </span>
                         <div className="mt-1 flex items-center gap-2">
                           <div
@@ -797,23 +699,15 @@ export default function LiveQueuePage() {
                               }}
                             />
                           </div>
-                          <span className="font-mono-code font-bold" style={{ color: "var(--color-text)" }}>
+                          <span className="font-mono-code font-bold tabular-nums" style={{ color: "var(--color-text)" }}>
                             {inc.severity_score}
                           </span>
                         </div>
                       </div>
 
-                      <div
-                        className="rounded-[var(--radius-md)] border px-2.5 py-2"
-                        style={{
-                          backgroundColor: inc.injuries_summary ? "var(--color-error-bg)" : "var(--color-surface-subtle)",
-                          borderColor: inc.injuries_summary
-                            ? "color-mix(in srgb, var(--color-error) 35%, var(--color-border))"
-                            : "var(--color-border)",
-                        }}
-                      >
+                      <div className="px-3 py-2" style={{ borderColor: "var(--color-border)" }}>
                         <span className="block text-[10px] font-semibold uppercase" style={{ color: "var(--color-text-muted)" }}>
-                          Medical / Injuries
+                          Injuries
                         </span>
                         <span
                           className="mt-0.5 block truncate font-semibold"
@@ -827,10 +721,10 @@ export default function LiveQueuePage() {
                     {inc.resources_needed.length > 0 && (
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="text-[11px] font-semibold uppercase" style={{ color: "var(--color-text-muted)" }}>
-                          Suggested Resources:
+                          Resources:
                         </span>
                         {inc.resources_needed.map((res) => (
-                          <Badge key={res} tone="medium">
+                          <Badge key={res} tone="neutral">
                             {res}
                           </Badge>
                         ))}

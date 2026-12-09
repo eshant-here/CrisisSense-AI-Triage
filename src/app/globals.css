@@ -65,34 +65,11 @@ body {
   margin: 0;
   padding: 0;
   background-color: var(--color-background);
-  background-image:
-    radial-gradient(
-      ellipse 78% 48% at 12% -6%,
-      color-mix(in srgb, var(--color-primary) 13%, transparent),
-      transparent 62%
-    ),
-    radial-gradient(
-      ellipse 58% 42% at 88% 6%,
-      color-mix(in srgb, var(--color-error) 7%, transparent),
-      transparent 58%
-    ),
-    radial-gradient(
-      ellipse 64% 46% at 80% 92%,
-      color-mix(in srgb, var(--color-primary) 9%, transparent),
-      transparent 60%
-    ),
-    radial-gradient(
-      ellipse 52% 40% at 18% 85%,
-      color-mix(in srgb, var(--color-success) 6%, transparent),
-      transparent 58%
-    ),
-    linear-gradient(
-      160deg,
-      var(--color-background) 0%,
-      color-mix(in srgb, var(--color-surface-subtle) 45%, var(--color-background)) 55%,
-      var(--color-background) 100%
-    );
-  background-size: 100% 100%;
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--color-primary) 4%, var(--color-background)) 0%,
+    var(--color-background) 260px
+  );
   background-attachment: fixed;
   color: var(--color-text);
   font-family: var(--font-inter), var(--font-devanagari), var(--font-bengali), system-ui, -apple-system, sans-serif;
@@ -120,11 +97,11 @@ body {
 @keyframes csModalIn {
   0% {
     opacity: 0;
-    transform: perspective(1000px) translateY(10px) scale(0.98);
+    transform: translateY(6px);
   }
   100% {
     opacity: 1;
-    transform: perspective(1000px) translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
@@ -156,38 +133,33 @@ body {
   background: linear-gradient(
     90deg,
     var(--color-surface-subtle) 0%,
-    color-mix(in srgb, var(--color-primary) 14%, var(--color-surface-subtle)) 45%,
-    var(--color-surface-subtle) 90%
+    color-mix(in srgb, var(--color-border) 45%, var(--color-surface-subtle)) 50%,
+    var(--color-surface-subtle) 100%
   );
   background-size: 200% 100%;
-  animation: csShimmerSweep 1.6s ease-in-out infinite;
+  animation: csShimmerSweep 1.5s ease-in-out infinite;
 }
 
 .cs-card-3d {
-  transform: perspective(1100px) translateZ(0);
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 180ms ease;
-  will-change: transform;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 160ms ease;
 }
 
 .cs-card-3d:hover {
-  transform: perspective(1100px) translateY(-3px) rotateX(0.8deg);
-  box-shadow: var(--shadow-lg) !important;
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md) !important;
 }
 
 .cs-btn-3d {
-  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 150ms ease,
-    filter 150ms ease;
-}
-
-.cs-btn-3d:not(:disabled):hover {
-  transform: translateY(-1px);
+  transition: background-color 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    opacity 140ms ease;
 }
 
 .cs-btn-3d:not(:disabled):active {
-  transform: translateY(1px) scale(0.99);
+  transform: translateY(1px);
 }
 
 .cs-modal-in {
@@ -210,45 +182,16 @@ body {
 @keyframes csPageEnter3D {
   0% {
     opacity: 0;
-    transform: perspective(1400px) translateY(14px) translateZ(-28px) rotateX(2.4deg) scale(0.985);
+    transform: translateY(6px);
   }
   100% {
     opacity: 1;
-    transform: perspective(1400px) translateY(0) translateZ(0) rotateX(0deg) scale(1);
-  }
-}
-
-@keyframes csOrbitSpin3D {
-  0% {
-    transform: perspective(600px) rotateX(62deg) rotateZ(0deg);
-  }
-  100% {
-    transform: perspective(600px) rotateX(62deg) rotateZ(360deg);
-  }
-}
-
-@keyframes csRouteSweep {
-  0% {
-    transform: translateX(-100%);
-    opacity: 0.95;
-  }
-  100% {
-    transform: translateX(100%);
-    opacity: 0;
+    transform: translateY(0);
   }
 }
 
 .cs-page-3d {
-  transform-origin: top center;
-  animation: csPageEnter3D 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.cs-orbit-3d {
-  animation: csOrbitSpin3D 2.4s linear infinite;
-}
-
-.cs-route-sweep {
-  animation: csRouteSweep 650ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: csPageEnter3D 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .cs-glass-panel {

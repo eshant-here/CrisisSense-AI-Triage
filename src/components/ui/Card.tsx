@@ -23,9 +23,6 @@ export function Card({
   ...props
 }: CardProps) {
   const accentColor = accent ? ACCENT_MAP[accent] : undefined;
-  const tintedBackground = accentColor
-    ? `linear-gradient(135deg, color-mix(in srgb, ${accentColor} 8%, var(--color-surface)) 0%, var(--color-surface) 55%)`
-    : "var(--color-surface)";
 
   return (
     <div
@@ -33,10 +30,10 @@ export function Card({
         interactive ? "cs-card-3d hover:border-[var(--color-secondary)]" : ""
       } ${className}`}
       style={{
-        background: tintedBackground,
+        backgroundColor: "var(--color-surface)",
         borderColor: "var(--color-border)",
-        boxShadow: "var(--shadow-sm), inset 0 1px 0 color-mix(in srgb, var(--color-text) 6%, transparent)",
-        borderLeftWidth: accent ? "4px" : "1px",
+        boxShadow: "var(--shadow-sm)",
+        borderLeftWidth: accent ? "3px" : "1px",
         borderLeftColor: accentColor ?? "var(--color-border)",
         ...style,
       }}

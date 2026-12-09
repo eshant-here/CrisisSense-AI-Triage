@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Lock, Radio, ShieldAlert } from "lucide-react";
+import { CheckCircle2, Loader2, Lock, Radio, ShieldAlert } from "lucide-react";
 import { Button, Card, Input, Toast } from "@/components/ui";
 import { useLocale } from "@/components/layout/LocaleProvider";
 
@@ -59,55 +59,22 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="relative flex min-h-[calc(100vh-160px)] items-center justify-center overflow-hidden py-8">
-      {/* Subtle 3D perspective tactical radar backdrop */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
-      >
-        <div
-          className="cs-radar-grid-3d relative h-[460px] w-[460px] rounded-full border"
-          style={{
-            borderColor: "color-mix(in srgb, var(--color-primary) 26%, var(--color-border))",
-            background:
-              "radial-gradient(circle, color-mix(in srgb, var(--color-primary) 12%, transparent) 0%, transparent 70%)",
-          }}
-        >
-          <div
-            className="absolute inset-12 rounded-full border border-dashed"
-            style={{ borderColor: "color-mix(in srgb, var(--color-primary) 28%, transparent)" }}
-          />
-          <div
-            className="absolute inset-24 rounded-full border"
-            style={{ borderColor: "color-mix(in srgb, var(--color-border) 80%, transparent)" }}
-          />
-          <div
-            className="cs-radar-sweep absolute inset-0 rounded-full"
-            style={{
-              background:
-                "conic-gradient(from 0deg, color-mix(in srgb, var(--color-primary) 26%, transparent) 0deg, transparent 70deg, transparent 360deg)",
-            }}
-          />
-        </div>
-      </div>
-
+    <div className="relative flex min-h-[calc(100vh-160px)] items-center justify-center py-8">
       <div
         className="cs-modal-in relative z-10 w-full max-w-[420px] rounded-[var(--radius-lg)]"
-        style={{ boxShadow: "var(--shadow-lg)" }}
+        style={{ boxShadow: "var(--shadow-md)" }}
       >
-        <Card accent="Medium">
+        <Card>
           <div className="flex flex-col gap-5">
             <div className="flex flex-col items-center text-center">
               <span
-                className="mb-3 flex h-12 w-12 items-center justify-center rounded-[var(--radius-md)] border"
+                className="mb-3 flex h-11 w-11 items-center justify-center rounded-[var(--radius-md)]"
                 style={{
-                  background: "linear-gradient(135deg, var(--color-primary), color-mix(in srgb, var(--color-primary) 75%, #000000))",
-                  borderColor: "color-mix(in srgb, var(--color-primary) 70%, #ffffff)",
+                  backgroundColor: "var(--color-primary)",
                   color: "#F8FAFC",
-                  boxShadow: "0 8px 20px -4px color-mix(in srgb, var(--color-primary) 50%, transparent)",
                 }}
               >
-                <ShieldAlert className="h-6 w-6" aria-hidden="true" />
+                <ShieldAlert className="h-5 w-5" aria-hidden="true" />
               </span>
               <h1 className="text-2xl font-bold tracking-tight" style={{ color: "var(--color-text)" }}>
                 {t.login.title}
@@ -234,65 +201,35 @@ export default function LoginPage() {
           aria-label="Signing in and loading command queue"
           className="cs-glass-panel cs-modal-in fixed inset-x-0 bottom-0 top-[33px] z-50 flex flex-col items-center justify-center p-6"
         >
-          <div className="relative mb-6 flex h-32 w-32 items-center justify-center">
-            <div
-              aria-hidden="true"
-              className="cs-orbit-3d absolute inset-0 rounded-full border-2"
-              style={{
-                borderColor: "color-mix(in srgb, var(--color-primary) 55%, transparent)",
-                borderTopColor: "var(--color-primary)",
-                boxShadow: "0 0 28px -4px color-mix(in srgb, var(--color-primary) 55%, transparent)",
-              }}
-            />
-            <div
-              aria-hidden="true"
-              className="cs-radar-sweep absolute inset-3 rounded-full border border-dashed"
-              style={{ borderColor: "color-mix(in srgb, var(--color-primary) 45%, transparent)" }}
-            />
-            <span
-              className="relative flex h-14 w-14 items-center justify-center rounded-[var(--radius-md)] border"
-              style={{
-                background:
-                  "linear-gradient(135deg, var(--color-primary), color-mix(in srgb, var(--color-primary) 72%, #000000))",
-                borderColor: "color-mix(in srgb, var(--color-primary) 75%, #ffffff)",
-                color: "#F8FAFC",
-                boxShadow: "0 10px 24px -4px color-mix(in srgb, var(--color-primary) 60%, transparent)",
-              }}
-            >
-              <ShieldAlert className="h-7 w-7" aria-hidden="true" />
-            </span>
-          </div>
-
           <div
-            className="w-full max-w-[380px] rounded-[var(--radius-lg)] border p-5"
+            className="w-full max-w-[380px] rounded-[var(--radius-lg)] border p-6"
             style={{
               backgroundColor: "var(--color-surface)",
-              borderColor: "color-mix(in srgb, var(--color-primary) 45%, var(--color-border))",
+              borderColor: "var(--color-border)",
               boxShadow: "var(--shadow-lg)",
             }}
           >
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <h2 className="text-base font-bold tracking-tight" style={{ color: "var(--color-text)" }}>
-                {authStage === "authenticating"
-                  ? "Authenticating Operator Session..."
-                  : "Loading Command Queue..."}
-              </h2>
-              <span className="relative flex h-2.5 w-2.5" aria-hidden="true">
-                <span
-                  className="cs-beacon-ring absolute inset-0 rounded-full"
-                  style={{
-                    backgroundColor:
-                      authStage === "initializing" ? "var(--color-success)" : "var(--color-primary)",
-                  }}
-                />
-                <span
-                  className="relative inline-flex h-2.5 w-2.5 rounded-full"
-                  style={{
-                    backgroundColor:
-                      authStage === "initializing" ? "var(--color-success)" : "var(--color-primary)",
-                  }}
-                />
+            <div className="mb-4 flex items-center gap-3">
+              <span
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)]"
+                style={{
+                  backgroundColor: "var(--color-primary)",
+                  color: "#F8FAFC",
+                }}
+              >
+                <ShieldAlert className="h-5 w-5" aria-hidden="true" />
               </span>
+              <div className="min-w-0 flex-1">
+                <h2 className="text-base font-semibold tracking-tight" style={{ color: "var(--color-text)" }}>
+                  {authStage === "authenticating"
+                    ? "Authenticating Operator Session"
+                    : "Loading Command Queue"}
+                </h2>
+                <p className="text-xs" style={{ color: "var(--color-text-muted)" }}>
+                  CrisisSense Control Room
+                </p>
+              </div>
+              <Loader2 className="h-4 w-4 shrink-0 animate-spin" style={{ color: "var(--color-primary)" }} aria-hidden="true" />
             </div>
 
             <div className="cs-shimmer mb-4 h-1.5 w-full rounded-[var(--radius-full)]" />
@@ -302,7 +239,7 @@ export default function LoginPage() {
                 {authStage === "initializing" ? (
                   <CheckCircle2 className="h-4 w-4 shrink-0" style={{ color: "var(--color-success)" }} aria-hidden="true" />
                 ) : (
-                  <Lock className="h-4 w-4 shrink-0 animate-pulse" style={{ color: "var(--color-primary)" }} aria-hidden="true" />
+                  <Lock className="h-4 w-4 shrink-0" style={{ color: "var(--color-primary)" }} aria-hidden="true" />
                 )}
                 <span>Verifying credentials &amp; operator RBAC</span>
               </li>
@@ -313,7 +250,7 @@ export default function LoginPage() {
                 }}
               >
                 <Radio
-                  className={`h-4 w-4 shrink-0 ${authStage === "initializing" ? "animate-pulse" : ""}`}
+                  className="h-4 w-4 shrink-0"
                   style={{
                     color: authStage === "initializing" ? "var(--color-primary)" : "var(--color-text-muted)",
                   }}
