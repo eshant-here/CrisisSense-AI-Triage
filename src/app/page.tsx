@@ -4,102 +4,29 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
-  CheckCircle2,
-  Copy,
-  Eye,
   FileText,
   Flame,
   Keyboard,
   Layers,
-  MapPin,
   Plus,
-  Radio,
   RefreshCw,
   Search,
-  ShieldAlert,
   ShieldCheck,
-  Users,
 } from "lucide-react";
-import { Badge, Button, Card, Toast } from "@/components/ui";
+import { Button, Card, Toast } from "@/components/ui";
 import { EditIncidentModal, EditableIncident } from "@/components/incident/EditIncidentModal";
 import { SitrepModal } from "@/components/triage/SitrepModal";
-import { EarlyWarningStrip, EarlyWarningZone } from "@/components/triage/EarlyWarningStrip";
+import { EarlyWarningZone } from "@/components/triage/EarlyWarningStrip";
+import { QueueIncident, QueueIncidentCard } from "@/components/triage/QueueIncidentCard";
+import { FocusedInspectorPanel } from "@/components/triage/FocusedInspectorPanel";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { apiFetch } from "@/lib/csrf";
-
-interface QueueIncident extends EditableIncident {
-  severity_score: number;
-  status: string;
-  verification_status: string;
-  needs_human_verification: boolean;
-  detected_language: string;
-  is_location_verified: boolean;
-  resources_needed: string[];
-  confidence: number;
-  duplicate_count: number;
-  is_fallback_generated: boolean;
-  latest_masked_text: string;
-  injection_flagged: boolean;
-  created_at: string;
-}
 
 interface QueueSummary {
   critical_open: number;
   needs_verification: number;
   verified_locations: number;
   total_open: number;
-}
-
-function TelemetryRing({
-  value,
-  max,
-  color,
-  size = 52,
-}: {
-  value: number;
-  max: number;
-  color: string;
-  size?: number;
-}) {
-  const safeMax = Math.max(1, max);
-  const pct = Math.min(100, Math.max(0, Math.round((value / safeMax) * 100)));
-  const r = (size - 8) / 2;
-  const circ = 2 * Math.PI * r;
-  const offset = circ - (pct / 100) * circ;
-
-  return (
-    <div
-      className="relative inline-flex shrink-0 items-center justify-center"
-      style={{ width: size, height: size }}
-      aria-hidden="true"
-    >
-      <svg width={size} height={size} className="-rotate-90">
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill="none"
-          stroke="var(--color-surface-subtle)"
-          strokeWidth={4.5}
-        />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill="none"
-          stroke={color}
-          strokeWidth={4.5}
-          strokeLinecap="round"
-          strokeDasharray={circ}
-          strokeDashoffset={offset}
-          style={{ transition: "stroke-dashoffset 450ms ease" }}
-        />
-      </svg>
-      <span className="font-mono-code absolute text-[10px] font-bold" style={{ color: "var(--color-text)" }}>
-        {pct}%
-      </span>
-    </div>
-  );
 }
 
 export default function LiveQueuePage() {
@@ -186,6 +113,50 @@ export default function LiveQueuePage() {
     };
   }, [loadQueue]);
 
+  const handleQuickAction = useCallback(
+    async (inc: QueueIncident, actionType: "CONFIRM" | "REJECT") => {
+      setBusyId(inc.id);
+      try {
+        const res = await apiFetch(`/api/v1/incidents/${inc.id}/verify`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            action_type: actionType,
+            operator_note:
+              actionType === "CONFIRM"
+                ? "Confirmed by control-room operator."
+                : "Rejected as prank/invalid by operator.",
+          }),
+        });
+        const json = await res.json();
+        if (!res.ok) {
+          setToast({
+            tone: "error",
+            message: json.error?.message ?? `Failed to ${actionType.toLowerCase()} incident.`,
+          });
+          setBusyId(null);
+          return;
+        }
+
+        setToast({
+          tone: actionType === "CONFIRM" ? "success" : "warning",
+          message:
+            actionType === "CONFIRM"
+              ? `Incident ${inc.short_code} confirmed and logged.`
+              : `Incident ${inc.short_code} rejected and archived.`,
+        });
+        setBusyId(null);
+        await loadQueue(true);
+      } catch {
+        setToast({ tone: "error", message: "Network error during verification." });
+        setBusyId(null);
+      }
+    },
+    [loadQueue]
+  );
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (editing || sitrepOpen || incidents.length === 0) return;
@@ -217,52 +188,7 @@ export default function LiveQueuePage() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editing, sitrepOpen, incidents, focusedIndex, busyId]);
-
-  const handleQuickAction = async (
-    inc: QueueIncident,
-    actionType: "CONFIRM" | "REJECT"
-  ) => {
-    setBusyId(inc.id);
-    try {
-      const res = await apiFetch(`/api/v1/incidents/${inc.id}/verify`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          action_type: actionType,
-          operator_note:
-            actionType === "CONFIRM"
-              ? "Confirmed by control-room operator."
-              : "Rejected as prank/invalid by operator.",
-        }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        setToast({
-          tone: "error",
-          message: json.error?.message ?? `Failed to ${actionType.toLowerCase()} incident.`,
-        });
-        setBusyId(null);
-        return;
-      }
-
-      setToast({
-        tone: actionType === "CONFIRM" ? "success" : "warning",
-        message:
-          actionType === "CONFIRM"
-            ? `Incident ${inc.short_code} confirmed and logged.`
-            : `Incident ${inc.short_code} rejected and archived.`,
-      });
-      setBusyId(null);
-      await loadQueue(true);
-    } catch {
-      setToast({ tone: "error", message: "Network error during verification." });
-      setBusyId(null);
-    }
-  };
+  }, [editing, sitrepOpen, incidents, focusedIndex, busyId, handleQuickAction]);
 
   const focusedIncident = incidents[focusedIndex] ?? incidents[0] ?? null;
 
@@ -439,8 +365,9 @@ export default function LiveQueuePage() {
                 <button
                   key={opt.label}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => setUrgencyFilter(opt.value)}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-sm)] px-2.5 text-xs font-semibold transition-all"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[var(--radius-sm)] px-3 text-xs font-semibold transition-all"
                   style={{
                     backgroundColor: active ? "var(--color-surface)" : "transparent",
                     color: active ? "var(--color-text)" : "var(--color-text-muted)",
@@ -561,362 +488,33 @@ export default function LiveQueuePage() {
               </span>
               <span className="font-mono-code">Showing {incidents.length} ranked incident(s)</span>
             </div>
-            {incidents.map((inc, idx) => {
-              const isMutating = busyId === inc.id;
-              const isAlreadyConfirmed =
-                inc.verification_status === "CONFIRMED" && !inc.needs_human_verification;
-              const isFocused = idx === focusedIndex;
-              const displayLocation = inc.location_verified ?? inc.location_raw;
-
-              return (
-                <Card
-                  key={inc.id}
-                  accent={inc.urgency as "Critical" | "High" | "Medium" | "Low"}
-                  interactive
-                  onClick={() => setFocusedIndex(idx)}
-                  style={
-                    isFocused
-                      ? { outline: "2px solid var(--color-primary)", outlineOffset: "2px" }
-                      : undefined
-                  }
-                >
-                  <div className="flex flex-col gap-3.5">
-                    {/* Card Header */}
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Badge
-                          tone={inc.urgency.toLowerCase() as "critical" | "high" | "medium" | "low"}
-                          pulse={inc.urgency === "Critical"}
-                        >
-                          {inc.urgency.toUpperCase()}
-                        </Badge>
-                        <span className="font-mono-code text-sm font-bold" style={{ color: "var(--color-text)" }}>
-                          #{idx + 1} &middot; {inc.short_code}
-                        </span>
-                        <span className="font-mono-code text-xs" style={{ color: "var(--color-text-muted)" }}>
-                          {inc.detected_language}
-                        </span>
-                        {inc.duplicate_count > 1 && (
-                          <Badge tone="neutral">
-                            <Copy className="h-3 w-3" aria-hidden="true" />
-                            {inc.duplicate_count} merged
-                          </Badge>
-                        )}
-                        {inc.is_fallback_generated && <Badge tone="warning">Fallback Engine</Badge>}
-                        {inc.injection_flagged && (
-                          <Badge tone="error">
-                            <ShieldAlert className="h-3 w-3" aria-hidden="true" />
-                            Injection Flagged
-                          </Badge>
-                        )}
-                      </div>
-
-                      {inc.needs_human_verification ? (
-                        <Badge tone="warning">
-                          <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                          Needs human verification
-                        </Badge>
-                      ) : (
-                        <Badge tone="success">
-                          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          {inc.verification_status}
-                        </Badge>
-                      )}
-                    </div>
-
-                    {/* Citizen Quote */}
-                    <p className="text-base font-medium leading-relaxed" style={{ color: "var(--color-text)" }}>
-                      &ldquo;{inc.latest_masked_text}&rdquo;
-                    </p>
-
-                    {/* Mandatory Rationale */}
-                    <p
-                      className="border-l-2 pl-3 text-sm"
-                      style={{
-                        borderColor: "var(--color-primary)",
-                        color: "var(--color-text-muted)",
-                      }}
-                    >
-                      <span className="font-semibold" style={{ color: "var(--color-text)" }}>
-                        Reason:{" "}
-                      </span>
-                      {inc.reason}
-                    </p>
-
-                    {/* Hairline-Divided Structured Metadata Row */}
-                    <div
-                      className="grid grid-cols-2 divide-y rounded-[var(--radius-md)] border text-xs sm:grid-cols-4 sm:divide-x sm:divide-y-0"
-                      style={{
-                        backgroundColor: "var(--color-surface-subtle)",
-                        borderColor: "var(--color-border)",
-                      }}
-                    >
-                      <div className="px-3 py-2" style={{ borderColor: "var(--color-border)" }}>
-                        <span className="block text-[10px] font-semibold uppercase" style={{ color: "var(--color-text-muted)" }}>
-                          Location
-                        </span>
-                        <span className="mt-0.5 inline-flex items-center gap-1 font-semibold" style={{ color: "var(--color-text)" }}>
-                          <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
-                          {displayLocation ? (
-                            <span className="truncate">{displayLocation}</span>
-                          ) : (
-                            <span style={{ color: "var(--color-warning)" }}>Unknown</span>
-                          )}
-                        </span>
-                      </div>
-
-                      <div className="px-3 py-2" style={{ borderColor: "var(--color-border)" }}>
-                        <span className="block text-[10px] font-semibold uppercase" style={{ color: "var(--color-text-muted)" }}>
-                          People / Conf.
-                        </span>
-                        <span className="font-mono-code mt-0.5 inline-flex items-center gap-1 font-semibold tabular-nums" style={{ color: "var(--color-text)" }}>
-                          <Users className="h-3 w-3 shrink-0" aria-hidden="true" />
-                          {inc.people_count ?? "?"} &bull; {Math.round(inc.confidence * 100)}%
-                        </span>
-                      </div>
-
-                      <div className="px-3 py-2" style={{ borderColor: "var(--color-border)" }}>
-                        <span className="block text-[10px] font-semibold uppercase" style={{ color: "var(--color-text-muted)" }}>
-                          Severity
-                        </span>
-                        <div className="mt-1 flex items-center gap-2">
-                          <div
-                            className="h-1.5 flex-1 overflow-hidden rounded-[var(--radius-full)]"
-                            style={{ backgroundColor: "var(--color-surface)" }}
-                          >
-                            <div
-                              className="h-full rounded-[var(--radius-full)]"
-                              style={{
-                                width: `${Math.min(100, Math.max(8, inc.severity_score))}%`,
-                                backgroundColor:
-                                  inc.urgency === "Critical"
-                                    ? "var(--color-error)"
-                                    : inc.urgency === "High"
-                                      ? "var(--color-warning)"
-                                      : inc.urgency === "Medium"
-                                        ? "var(--color-primary)"
-                                        : "var(--color-success)",
-                              }}
-                            />
-                          </div>
-                          <span className="font-mono-code font-bold tabular-nums" style={{ color: "var(--color-text)" }}>
-                            {inc.severity_score}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="px-3 py-2" style={{ borderColor: "var(--color-border)" }}>
-                        <span className="block text-[10px] font-semibold uppercase" style={{ color: "var(--color-text-muted)" }}>
-                          Injuries
-                        </span>
-                        <span
-                          className="mt-0.5 block truncate font-semibold"
-                          style={{ color: inc.injuries_summary ? "var(--color-error)" : "var(--color-text-muted)" }}
-                        >
-                          {inc.injuries_summary ?? "None reported"}
-                        </span>
-                      </div>
-                    </div>
-
-                    {inc.resources_needed.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-[11px] font-semibold uppercase" style={{ color: "var(--color-text-muted)" }}>
-                          Resources:
-                        </span>
-                        {inc.resources_needed.map((res) => (
-                          <Badge key={res} tone="neutral">
-                            {res}
-                          </Badge>
-                        ))}
-                      </div>
-                    )}
-
-                    {/* Actions Footer */}
-                    <div
-                      className="flex flex-wrap items-center justify-between gap-2 border-t pt-3"
-                      style={{ borderColor: "var(--color-border)" }}
-                    >
-                      <Link
-                        href={`/incidents/${inc.id}`}
-                        className="cs-btn-3d inline-flex h-10 items-center gap-1.5 rounded-[var(--radius-md)] border px-3 text-sm font-medium"
-                        style={{
-                          backgroundColor: "var(--color-surface-subtle)",
-                          borderColor: "var(--color-border)",
-                          color: "var(--color-text)",
-                        }}
-                      >
-                        <Eye className="h-4 w-4" aria-hidden="true" />
-                        {t.queue.inspectTrace}
-                      </Link>
-
-                      <div className="flex flex-wrap items-center gap-2">
-                        {!isAlreadyConfirmed && (
-                          <Button
-                            variant="secondary"
-                            disabled={isMutating}
-                            isLoading={isMutating}
-                            onClick={() => handleQuickAction(inc, "CONFIRM")}
-                          >
-                            {t.queue.confirm}
-                          </Button>
-                        )}
-                        <Button
-                          variant="secondary"
-                          disabled={isMutating}
-                          onClick={() => setEditing(inc)}
-                        >
-                          {t.queue.edit}
-                        </Button>
-                        <Button
-                          variant="danger"
-                          disabled={isMutating}
-                          onClick={() => handleQuickAction(inc, "REJECT")}
-                        >
-                          {t.queue.reject}
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                </Card>
-              );
-            })}
+            {incidents.map((inc, idx) => (
+              <QueueIncidentCard
+                key={inc.id}
+                incident={inc}
+                rank={idx + 1}
+                isFocused={idx === focusedIndex}
+                isMutating={busyId === inc.id}
+                labels={{
+                  inspectTrace: t.queue.inspectTrace,
+                  confirm: t.queue.confirm,
+                  edit: t.queue.edit,
+                  reject: t.queue.reject,
+                }}
+                onSelect={() => setFocusedIndex(idx)}
+                onQuickAction={handleQuickAction}
+                onEdit={setEditing}
+              />
+            ))}
           </section>
 
-          {/* Right Tactical Inspector & Surge Sidebar */}
-          <aside className="flex flex-col gap-4 lg:col-span-4 lg:sticky lg:top-[108px]">
-            {focusedIncident && (
-              <Card accent={focusedIncident.urgency as "Critical" | "High" | "Medium" | "Low"}>
-                <div className="flex flex-col gap-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <Radio className="h-4 w-4" style={{ color: "var(--color-primary)" }} aria-hidden="true" />
-                      <h2 className="text-sm font-bold uppercase tracking-wide" style={{ color: "var(--color-text)" }}>
-                        Focused Inspector
-                      </h2>
-                    </div>
-                    <span className="font-mono-code text-xs font-bold" style={{ color: "var(--color-primary)" }}>
-                      {focusedIncident.short_code}
-                    </span>
-                  </div>
-
-                  <div
-                    className="flex items-center justify-between gap-3 rounded-[var(--radius-md)] border p-3"
-                    style={{
-                      backgroundColor: "var(--color-surface-subtle)",
-                      borderColor: "var(--color-border)",
-                    }}
-                  >
-                    <div>
-                      <p className="text-xs font-semibold uppercase" style={{ color: "var(--color-text-muted)" }}>
-                        Priority Severity Score
-                      </p>
-                      <p className="mt-0.5 text-lg font-bold" style={{ color: "var(--color-text)" }}>
-                        {focusedIncident.urgency} Tier
-                      </p>
-                      <p className="text-xs" style={{ color: "var(--color-text-muted)" }}>
-                        Confidence: {Math.round(focusedIncident.confidence * 100)}% &bull; {focusedIncident.duplicate_count} report(s)
-                      </p>
-                    </div>
-                    <TelemetryRing
-                      value={focusedIncident.severity_score}
-                      max={100}
-                      size={64}
-                      color={
-                        focusedIncident.urgency === "Critical"
-                          ? "var(--color-error)"
-                          : focusedIncident.urgency === "High"
-                            ? "var(--color-warning)"
-                            : "var(--color-primary)"
-                      }
-                    />
-                  </div>
-
-                  <div className="text-xs" style={{ color: "var(--color-text-muted)" }}>
-                    <span className="font-semibold" style={{ color: "var(--color-text)" }}>
-                      Verified Coordinates:{" "}
-                    </span>
-                    {focusedIncident.location_verified ?? focusedIncident.location_raw ?? "Unverified / Missing"}
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <Link
-                      href={`/incidents/${focusedIncident.id}`}
-                      className="cs-btn-3d inline-flex h-10 items-center justify-center gap-1.5 rounded-[var(--radius-md)] border px-3 text-xs font-semibold"
-                      style={{
-                        backgroundColor: "var(--color-primary)",
-                        borderColor: "transparent",
-                        color: "#F8FAFC",
-                      }}
-                    >
-                      <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                      5-Agent Trace
-                    </Link>
-                    <Button variant="secondary" onClick={() => setEditing(focusedIncident)}>
-                      Quick Edit
-                    </Button>
-                  </div>
-                </div>
-              </Card>
-            )}
-
-            <Card>
-              <div className="flex flex-col gap-3">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-xs font-bold uppercase tracking-wide" style={{ color: "var(--color-text-muted)" }}>
-                    Queue Urgency Distribution
-                  </h2>
-                  <span className="font-mono-code text-xs font-semibold" style={{ color: "var(--color-text)" }}>
-                    {incidents.length} shown
-                  </span>
-                </div>
-                <div
-                  className="flex h-2.5 w-full overflow-hidden rounded-[var(--radius-full)]"
-                  style={{ backgroundColor: "var(--color-surface-subtle)" }}
-                >
-                  {urgencyCounts.critical > 0 && (
-                    <div
-                      style={{
-                        width: `${(urgencyCounts.critical / incidents.length) * 100}%`,
-                        backgroundColor: "var(--color-error)",
-                      }}
-                    />
-                  )}
-                  {urgencyCounts.high > 0 && (
-                    <div
-                      style={{
-                        width: `${(urgencyCounts.high / incidents.length) * 100}%`,
-                        backgroundColor: "var(--color-warning)",
-                      }}
-                    />
-                  )}
-                  {urgencyCounts.medium > 0 && (
-                    <div
-                      style={{
-                        width: `${(urgencyCounts.medium / incidents.length) * 100}%`,
-                        backgroundColor: "var(--color-primary)",
-                      }}
-                    />
-                  )}
-                  {urgencyCounts.low > 0 && (
-                    <div
-                      style={{
-                        width: `${(urgencyCounts.low / incidents.length) * 100}%`,
-                        backgroundColor: "var(--color-success)",
-                      }}
-                    />
-                  )}
-                </div>
-                <div className="grid grid-cols-2 gap-1.5 text-xs" style={{ color: "var(--color-text-muted)" }}>
-                  <span>Critical: {urgencyCounts.critical}</span>
-                  <span>High: {urgencyCounts.high}</span>
-                  <span>Medium: {urgencyCounts.medium}</span>
-                  <span>Low: {urgencyCounts.low}</span>
-                </div>
-              </div>
-            </Card>
-
-            <EarlyWarningStrip zones={earlyZones} layout="compact" />
-          </aside>
+          <FocusedInspectorPanel
+            focusedIncident={focusedIncident}
+            totalDisplayed={incidents.length}
+            urgencyCounts={urgencyCounts}
+            earlyZones={earlyZones}
+            onEdit={setEditing}
+          />
         </div>
       )}
 

@@ -224,7 +224,7 @@ export function VerifiedIncidentMap({
                 type="button"
                 onClick={() => switchLayer(item.id)}
                 aria-pressed={active}
-                className="rounded-[var(--radius-sm)] px-2.5 py-1 text-xs font-semibold transition-colors"
+                className="min-h-[40px] rounded-[var(--radius-sm)] px-3 py-1.5 text-xs font-semibold transition-colors"
                 style={{
                   backgroundColor: active ? "var(--color-primary)" : "transparent",
                   color: active ? "#F8FAFC" : "var(--color-text-muted)",
@@ -240,7 +240,7 @@ export function VerifiedIncidentMap({
           type="button"
           onClick={() => setShowRadius((v) => !v)}
           aria-pressed={showRadius}
-          className="rounded-[var(--radius-md)] border px-3 py-1.5 text-xs font-semibold"
+          className="min-h-[40px] rounded-[var(--radius-md)] border px-3 py-1.5 text-xs font-semibold"
           style={{
             backgroundColor: showRadius ? "var(--color-surface-subtle)" : "transparent",
             borderColor: showRadius ? "var(--color-primary)" : "var(--color-border)",
@@ -469,7 +469,7 @@ export function VerifiedIncidentMap({
               setZoom((z) => Math.min(maxZoom, z + 1));
             }}
             aria-label="Zoom in"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] border shadow-sm"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius-md)] border shadow-sm"
             style={{
               backgroundColor: "var(--color-surface)",
               borderColor: "var(--color-border)",
@@ -485,7 +485,7 @@ export function VerifiedIncidentMap({
               setZoom((z) => Math.max(5, z - 1));
             }}
             aria-label="Zoom out"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] border shadow-sm"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius-md)] border shadow-sm"
             style={{
               backgroundColor: "var(--color-surface)",
               borderColor: "var(--color-border)",
@@ -498,7 +498,7 @@ export function VerifiedIncidentMap({
             type="button"
             onClick={recenter}
             aria-label="Center on selected incident"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] border shadow-sm"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius-md)] border shadow-sm"
             style={{
               backgroundColor: "var(--color-surface)",
               borderColor: "var(--color-border)",

@@ -8,6 +8,8 @@ import { LocaleToggle } from "@/components/layout/LocaleToggle";
 import { Badge, Button, Card, Input } from "@/components/ui";
 import { EditIncidentModal } from "@/components/incident/EditIncidentModal";
 import { EarlyWarningStrip } from "@/components/triage/EarlyWarningStrip";
+import { QueueIncidentCard } from "@/components/triage/QueueIncidentCard";
+import { ExtractionPreviewPanel } from "@/components/ingest/ExtractionPreviewPanel";
 import { VerifiedIncidentMap } from "@/components/map/VerifiedIncidentMap";
 import GlobalLoading from "@/app/loading";
 
@@ -123,9 +125,76 @@ describe("Phase 1 Safety Shell & DESIGN.md UI Primitives", () => {
       expect(imgs[0].getAttribute("src")).toContain(
         "VIIRS_SNPP_CorrectedReflectance_TrueColor/default/default/GoogleMapsCompatible_Level9/"
       );
+      expect(screen.getByRole("button", { name: "Zoom in" }).className).toContain("h-10");
     } finally {
       globalThis.ResizeObserver = origResizeObserver;
     }
+  });
+
+  it("renders QueueIncidentCard and triggers confirm action", () => {
+    let confirmedCode = "";
+    render(
+      <QueueIncidentCard
+        incident={{
+          id: "550e8400-e29b-41d4-a716-446655440000",
+          short_code: "CS-2042",
+          urgency: "Critical",
+          severity_score: 92,
+          status: "OPEN",
+          verification_status: "PENDING",
+          needs_human_verification: true,
+          detected_language: "hi-en-mixed",
+          location_raw: "Salt Lake Sector V",
+          location_verified: null,
+          is_location_verified: false,
+          people_count: 6,
+          injuries_summary: "Head injury",
+          resources_needed: ["rescue_boat"],
+          confidence: 0.88,
+          reason: "Six people stranded with injury.",
+          duplicate_count: 1,
+          is_fallback_generated: false,
+          latest_masked_text: "Sector V roof stranded [PHONE_MASKED_1122]",
+          injection_flagged: false,
+          created_at: "2026-12-09T10:00:00.000Z",
+        }}
+        rank={1}
+        isFocused
+        isMutating={false}
+        labels={{
+          inspectTrace: "Inspect Trace",
+          confirm: "Confirm",
+          edit: "Edit",
+          reject: "Reject",
+        }}
+        onSelect={() => {}}
+        onQuickAction={(inc, action) => {
+          if (action === "CONFIRM") confirmedCode = inc.short_code;
+        }}
+        onEdit={() => {}}
+      />
+    );
+
+    expect(screen.getByText("#1 \u00b7 CS-2042")).toBeInTheDocument();
+    expect(screen.getByText(/Six people stranded with injury/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(confirmedCode).toBe("CS-2042");
+  });
+
+  it("renders ExtractionPreviewPanel standby pipeline and 40px LocaleToggle hit targets", () => {
+    render(
+      <>
+        <ExtractionPreviewPanel title="Live Extraction Preview" isSubmitting={false} preview={null} />
+        <LocaleProvider>
+          <LocaleToggle />
+        </LocaleProvider>
+      </>
+    );
+
+    expect(screen.getByText("Standby")).toBeInTheDocument();
+    expect(screen.getByText("Extractor")).toBeInTheDocument();
+    expect(screen.getByText("Auditor")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "EN" }).className).toContain("min-h-[40px]");
   });
 
   it("renders and toggles advisory resources_needed chips in EditIncidentModal", () => {
