@@ -661,10 +661,15 @@ export default function IngestPage() {
 
         {/* Right: Live Extraction Preview */}
         <div className="lg:col-span-5">
-          <Card>
-            <h2 className="mb-3 text-lg font-semibold" style={{ color: "var(--color-text)" }}>
-              {t.ingest.previewTitle}
-            </h2>
+          <Card accent="Medium">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h2 className="text-lg font-semibold" style={{ color: "var(--color-text)" }}>
+                {t.ingest.previewTitle}
+              </h2>
+              <Badge tone={preview ? "success" : "neutral"} pulse={Boolean(preview)}>
+                {preview ? "Extracted" : "Standby"}
+              </Badge>
+            </div>
 
             {isSubmitting ? (
               <div className="flex flex-col gap-3" aria-busy="true" aria-label="Analyzing citizen message">
@@ -676,9 +681,53 @@ export default function IngestPage() {
                 <div className="cs-shimmer h-28 w-full rounded-[var(--radius-sm)]" />
               </div>
             ) : !preview ? (
-              <p className="text-sm" style={{ color: "var(--color-text-muted)" }}>
-                Submit a message or run Simulate Night to inspect the extracted JSON schema, PII masking, and verification flags.
-              </p>
+              <div className="flex flex-col gap-3">
+                <p className="text-xs leading-relaxed" style={{ color: "var(--color-text-muted)" }}>
+                  Submit a message or run Simulate Night to inspect the 5-agent extraction schema, PII masking, and verification flags.
+                </p>
+                <div
+                  className="flex flex-col gap-2 rounded-[var(--radius-md)] border p-3"
+                  style={{
+                    backgroundColor: "var(--color-surface-subtle)",
+                    borderColor: "var(--color-border)",
+                  }}
+                >
+                  {[
+                    { step: "1", name: "Extractor", desc: "Multilingual & PII-masked entity parser" },
+                    { step: "2", name: "Prioritizer", desc: "Urgency ranking & weather corroboration" },
+                    { step: "3", name: "Deduper", desc: "Location-gated report clustering" },
+                    { step: "4", name: "Planner", desc: "Advisory team & gear recommendations" },
+                    { step: "5", name: "Auditor", desc: "Hallucination & injection guardrail check" },
+                  ].map((stage) => (
+                    <div
+                      key={stage.step}
+                      className="flex items-center justify-between gap-2 rounded-[var(--radius-sm)] border px-2.5 py-1.5 text-xs"
+                      style={{
+                        backgroundColor: "var(--color-surface)",
+                        borderColor: "var(--color-border)",
+                      }}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className="font-mono-code flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold"
+                          style={{
+                            backgroundColor: "color-mix(in srgb, var(--color-primary) 15%, var(--color-surface-subtle))",
+                            color: "var(--color-primary)",
+                          }}
+                        >
+                          {stage.step}
+                        </span>
+                        <span className="font-semibold" style={{ color: "var(--color-text)" }}>
+                          {stage.name}
+                        </span>
+                      </div>
+                      <span className="truncate text-[11px]" style={{ color: "var(--color-text-muted)" }}>
+                        {stage.desc}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
             ) : (
               <div className="flex flex-col gap-3 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
@@ -709,25 +758,37 @@ export default function IngestPage() {
                 </div>
 
                 <dl className="grid grid-cols-2 gap-2 text-xs">
-                  <div>
+                  <div
+                    className="rounded-[var(--radius-md)] border p-2"
+                    style={{ backgroundColor: "var(--color-surface-subtle)", borderColor: "var(--color-border)" }}
+                  >
                     <dt style={{ color: "var(--color-text-muted)" }}>Language</dt>
-                    <dd className="font-mono-code font-semibold">{preview.extraction.language}</dd>
+                    <dd className="font-mono-code mt-0.5 font-semibold">{preview.extraction.language}</dd>
                   </div>
-                  <div>
+                  <div
+                    className="rounded-[var(--radius-md)] border p-2"
+                    style={{ backgroundColor: "var(--color-surface-subtle)", borderColor: "var(--color-border)" }}
+                  >
                     <dt style={{ color: "var(--color-text-muted)" }}>Confidence</dt>
-                    <dd className="font-mono-code font-semibold">
+                    <dd className="font-mono-code mt-0.5 font-semibold">
                       {Math.round(preview.extraction.confidence * 100)}%
                     </dd>
                   </div>
-                  <div>
+                  <div
+                    className="rounded-[var(--radius-md)] border p-2"
+                    style={{ backgroundColor: "var(--color-surface-subtle)", borderColor: "var(--color-border)" }}
+                  >
                     <dt style={{ color: "var(--color-text-muted)" }}>Location</dt>
-                    <dd className="font-semibold">
+                    <dd className="mt-0.5 font-semibold">
                       {preview.extraction.location ?? "null (Unknown)"}
                     </dd>
                   </div>
-                  <div>
+                  <div
+                    className="rounded-[var(--radius-md)] border p-2"
+                    style={{ backgroundColor: "var(--color-surface-subtle)", borderColor: "var(--color-border)" }}
+                  >
                     <dt style={{ color: "var(--color-text-muted)" }}>People Count</dt>
-                    <dd className="font-semibold">
+                    <dd className="mt-0.5 font-semibold">
                       {preview.extraction.people_count ?? "null (Unknown)"}
                     </dd>
                   </div>

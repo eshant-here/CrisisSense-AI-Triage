@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Activity, LogOut, Menu, ShieldAlert, X } from "lucide-react";
+import { Activity, History, ListChecks, LogOut, Map, Menu, Send, ShieldAlert, ShieldCheck, X } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
 import { LocaleToggle } from "./LocaleToggle";
 import { useLocale } from "./LocaleProvider";
@@ -37,11 +37,11 @@ export function Navbar() {
   });
 
   const navLinks = [
-    { href: "/", label: t.nav.queue },
-    { href: "/ingest", label: t.nav.ingest },
-    { href: "/map", label: t.nav.map },
-    { href: "/trust", label: t.nav.trust },
-    { href: "/audit", label: t.nav.audit },
+    { href: "/", label: t.nav.queue, icon: ListChecks },
+    { href: "/ingest", label: t.nav.ingest, icon: Send },
+    { href: "/map", label: t.nav.map, icon: Map },
+    { href: "/trust", label: t.nav.trust, icon: ShieldCheck },
+    { href: "/audit", label: t.nav.audit, icon: History },
   ];
 
   useEffect(() => {
@@ -138,21 +138,31 @@ export function Navbar() {
           </Link>
 
           {showAppNav && (
-            <nav aria-label="Main navigation" className="hidden md:flex items-center gap-1">
+            <nav
+              aria-label="Main navigation"
+              className="hidden md:flex items-center gap-1 rounded-[var(--radius-lg)] border p-1"
+              style={{
+                backgroundColor: "var(--color-surface-subtle)",
+                borderColor: "var(--color-border)",
+              }}
+            >
               {navLinks.map((item) => {
                 const isActive =
                   item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+                const Icon = item.icon;
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
-                    className="rounded-[var(--radius-md)] px-3 py-2 text-sm font-semibold transition-colors"
+                    className="inline-flex items-center gap-1.5 rounded-[var(--radius-md)] px-3 py-1.5 text-sm font-semibold transition-all"
                     style={{
+                      backgroundColor: isActive ? "var(--color-surface)" : "transparent",
                       color: isActive ? "var(--color-primary)" : "var(--color-text-muted)",
-                      borderBottom: isActive ? "2px solid var(--color-primary)" : "2px solid transparent",
+                      boxShadow: isActive ? "var(--shadow-sm)" : "none",
                     }}
                   >
-                    {item.label}
+                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{item.label}</span>
                   </Link>
                 );
               })}
@@ -195,20 +205,21 @@ export function Navbar() {
           {user && (
             <div className="hidden sm:flex items-center gap-2">
               <span
-                className="font-mono-code rounded-[var(--radius-sm)] border px-2 py-1 text-xs font-semibold"
+                className="font-mono-code inline-flex items-center gap-1.5 rounded-[var(--radius-md)] border px-2.5 py-1 text-xs font-semibold"
                 style={{
-                  backgroundColor: "var(--color-surface-subtle)",
-                  borderColor: "var(--color-border)",
-                  color: "var(--color-text)",
+                  backgroundColor: "color-mix(in srgb, var(--color-primary) 8%, var(--color-surface-subtle))",
+                  borderColor: "color-mix(in srgb, var(--color-primary) 30%, var(--color-border))",
+                  color: "var(--color-primary)",
                 }}
               >
+                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                 {user.role}
               </span>
               <button
                 type="button"
                 onClick={handleLogout}
                 aria-label={t.nav.signOut}
-                className="inline-flex h-10 items-center gap-1.5 rounded-[var(--radius-md)] border px-3 text-sm font-medium"
+                className="cs-btn-3d inline-flex h-10 items-center gap-1.5 rounded-[var(--radius-md)] border px-3 text-sm font-medium hover:border-[var(--color-secondary)]"
                 style={{
                   backgroundColor: "var(--color-surface-subtle)",
                   borderColor: "var(--color-border)",

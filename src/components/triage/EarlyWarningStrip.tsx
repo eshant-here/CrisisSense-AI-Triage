@@ -18,27 +18,35 @@ export interface EarlyWarningZone {
 
 interface EarlyWarningStripProps {
   zones: EarlyWarningZone[];
+  layout?: "grid" | "compact";
 }
 
-export function EarlyWarningStrip({ zones }: EarlyWarningStripProps) {
+export function EarlyWarningStrip({ zones, layout = "grid" }: EarlyWarningStripProps) {
   if (zones.length === 0) return null;
+
+  const gridClass =
+    layout === "compact"
+      ? "grid grid-cols-1 gap-2.5"
+      : "grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3";
 
   return (
     <Card accent="High">
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <TrendingUp className="h-4 w-4" style={{ color: "var(--color-primary)" }} aria-hidden="true" />
+            <TrendingUp className="h-4 w-4 shrink-0" style={{ color: "var(--color-warning)" }} aria-hidden="true" />
             <h2 className="text-sm font-semibold" style={{ color: "var(--color-text)" }}>
               Early Warning: Zone Resource Surge &amp; 48h Incoming Storm Forecast
             </h2>
           </div>
-          <span className="text-[11px]" style={{ color: "var(--color-text-muted)" }}>
-            Internal Citizen Stream + Open-Meteo 48h Forecast (Advisory)
-          </span>
+          {layout === "grid" && (
+            <span className="text-[11px]" style={{ color: "var(--color-text-muted)" }}>
+              Internal Citizen Stream + Open-Meteo 48h Forecast (Advisory)
+            </span>
+          )}
         </div>
 
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className={gridClass}>
           {zones.slice(0, 3).map((z) => (
             <div
               key={z.zone}
