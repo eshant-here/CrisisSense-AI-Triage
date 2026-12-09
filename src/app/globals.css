@@ -67,26 +67,32 @@ body {
   background-color: var(--color-background);
   background-image:
     radial-gradient(
-      ellipse 80% 50% at 15% -10%,
-      color-mix(in srgb, var(--color-primary) 12%, transparent),
-      transparent 65%
+      ellipse 78% 48% at 12% -6%,
+      color-mix(in srgb, var(--color-primary) 13%, transparent),
+      transparent 62%
     ),
     radial-gradient(
-      ellipse 60% 45% at 88% 8%,
-      color-mix(in srgb, var(--color-error) 8%, transparent),
+      ellipse 58% 42% at 88% 6%,
+      color-mix(in srgb, var(--color-error) 7%, transparent),
+      transparent 58%
+    ),
+    radial-gradient(
+      ellipse 64% 46% at 80% 92%,
+      color-mix(in srgb, var(--color-primary) 9%, transparent),
       transparent 60%
     ),
-    linear-gradient(
-      to right,
-      color-mix(in srgb, var(--color-border) 22%, transparent) 1px,
-      transparent 1px
+    radial-gradient(
+      ellipse 52% 40% at 18% 85%,
+      color-mix(in srgb, var(--color-success) 6%, transparent),
+      transparent 58%
     ),
     linear-gradient(
-      to bottom,
-      color-mix(in srgb, var(--color-border) 22%, transparent) 1px,
-      transparent 1px
+      160deg,
+      var(--color-background) 0%,
+      color-mix(in srgb, var(--color-surface-subtle) 45%, var(--color-background)) 55%,
+      var(--color-background) 100%
     );
-  background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+  background-size: 100% 100%;
   background-attachment: fixed;
   color: var(--color-text);
   font-family: var(--font-inter), var(--font-devanagari), var(--font-bengali), system-ui, -apple-system, sans-serif;
