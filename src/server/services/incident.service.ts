@@ -6,19 +6,47 @@ import { computeLifeSafetySeverityScore } from "@/server/agents/prioritizer";
 import { URGENCY_RANK, UrgencyLevel, verifyIncidentSchema } from "@/lib/validators/triage";
 import { z } from "zod";
 
-export async function listQueuedIncidents(params: {
+/**
+ * Captures the immutable audit snapshot of an incident's verification fields.
+ */
+export function buildVerificationSnapshot(inc: {
+  urgency: string;
+  status: string;
+  verificationStatus: string;
+  needsHumanVerification: boolean;
+  locationVerified: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  isLocationVerified: boolean;
+  peopleCount: number | null;
+  injuriesSummary: string | null;
+  reason: string;
+}) {
+  return {
+    urgency: inc.urgency,
+    status: inc.status,
+    verification_status: inc.verificationStatus,
+    needs_human_verification: inc.needsHumanVerification,
+    location_verified: inc.locationVerified,
+    latitude: inc.latitude,
+    longitude: inc.longitude,
+    is_location_verified: inc.isLocationVerified,
+    people_count: inc.peopleCount,
+    injuries_summary: inc.injuriesSummary,
+    reason: inc.reason,
+  };
+}
+
+/**
+ * Builds the Prisma `where` clause for filtered queued incidents.
+ */
+export function buildQueuedWhereClause(params: {
   urgency?: string;
   verificationStatus?: string;
   needsHumanVerification?: string;
   status?: string;
   search?: string;
-  page?: number;
-  pageSize?: number;
 }) {
-  const page = Math.max(1, params.page ?? 1);
-  const pageSize = Math.min(100, Math.max(1, params.pageSize ?? 20));
-  const skip = (page - 1) * pageSize;
-
   const urgencyList = params.urgency
     ? params.urgency
         .split(",")
@@ -26,7 +54,7 @@ export async function listQueuedIncidents(params: {
         .filter(Boolean)
     : undefined;
 
-  const where = {
+  return {
     deletedAt: null,
     ...(urgencyList && urgencyList.length > 0 ? { urgency: { in: urgencyList } } : {}),
     ...(params.verificationStatus ? { verificationStatus: params.verificationStatus } : {}),
@@ -49,6 +77,24 @@ export async function listQueuedIncidents(params: {
         }
       : {}),
   };
+}
+
+/**
+ * Lists queued incidents ranked by urgency tier, severity score, review state, and recency.
+ */
+export async function listQueuedIncidents(params: {
+  urgency?: string;
+  verificationStatus?: string;
+  needsHumanVerification?: string;
+  status?: string;
+  search?: string;
+  page?: number;
+  pageSize?: number;
+}) {
+  const page = Math.max(1, params.page ?? 1);
+  const pageSize = Math.min(100, Math.max(1, params.pageSize ?? 20));
+  const skip = (page - 1) * pageSize;
+  const where = buildQueuedWhereClause(params);
 
   const [totalItems, items, criticalCount, needsReviewCount, verifiedLocationsCount] =
     await Promise.all([
@@ -197,6 +243,105 @@ export async function getIncidentDetail(id: string) {
   return inc;
 }
 
+/**
+ * Computes sanitized incident field updates for CONFIRM, EDIT, or REJECT actions.
+ */
+export async function resolveVerificationUpdates(params: {
+  existing: {
+    urgency: string;
+    locationRaw: string | null;
+    locationVerified: string | null;
+    latitude: number | null;
+    longitude: number | null;
+    peopleCount: number | null;
+    injuriesSummary: string | null;
+    resourcesNeeded: unknown;
+    reason: string;
+  };
+  input: z.infer<typeof verifyIncidentSchema>;
+}) {
+  const { existing, input } = params;
+  const isReject = input.action_type === "REJECT";
+  const edits = !isReject ? input.edits : undefined;
+
+  const nextUrgency = (edits?.urgency ?? existing.urgency) as UrgencyLevel;
+  const rawEditedLocation =
+    edits?.location_verified !== undefined
+      ? edits.location_verified
+      : existing.locationVerified ?? existing.locationRaw;
+
+  const nextLocationVerified = isReject
+    ? existing.locationVerified
+    : rawEditedLocation !== null && rawEditedLocation !== undefined
+      ? sanitizeCitizenText(rawEditedLocation, 255) || null
+      : null;
+
+  let nextLat = isReject
+    ? existing.latitude
+    : edits?.latitude !== undefined
+      ? edits.latitude
+      : nextLocationVerified === null
+        ? null
+        : existing.latitude;
+
+  let nextLon = isReject
+    ? existing.longitude
+    : edits?.longitude !== undefined
+      ? edits.longitude
+      : nextLocationVerified === null
+        ? null
+        : existing.longitude;
+
+  // Geocode ONLY on CONFIRM or EDIT when a concrete verified location name exists and coords aren't set yet
+  if (!isReject && nextLocationVerified && (nextLat === null || nextLon === null)) {
+    const coords = await resolveVerifiedCoordinates(nextLocationVerified);
+    if (coords) {
+      nextLat = coords.latitude;
+      nextLon = coords.longitude;
+    }
+  }
+
+  const isLocationVerified =
+    !isReject && Boolean(nextLocationVerified && nextLocationVerified.trim().length > 0);
+
+  return {
+    urgency: nextUrgency,
+    urgencyRank: URGENCY_RANK[nextUrgency],
+    status: isReject ? "REJECTED" : "OPEN",
+    verificationStatus:
+      input.action_type === "CONFIRM"
+        ? "CONFIRMED"
+        : input.action_type === "EDIT"
+          ? "EDITED"
+          : "REJECTED",
+    needsHumanVerification: false,
+    locationVerified: nextLocationVerified,
+    latitude: nextLat,
+    longitude: nextLon,
+    isLocationVerified,
+    peopleCount: edits?.people_count !== undefined ? edits.people_count : existing.peopleCount,
+    injuriesSummary:
+      edits?.injuries_summary !== undefined
+        ? edits.injuries_summary
+          ? sanitizeCitizenText(edits.injuries_summary, 500) || null
+          : null
+        : existing.injuriesSummary,
+    resourcesNeeded:
+      edits?.resources_needed !== undefined
+        ? edits.resources_needed.map((r) => sanitizeCitizenText(r, 64)).filter(Boolean)
+        : (existing.resourcesNeeded as object),
+    reason: edits?.reason
+      ? sanitizeCitizenText(edits.reason, 600) || existing.reason
+      : existing.reason,
+    operatorNote: input.operator_note
+      ? sanitizeCitizenText(input.operator_note, 1000) || null
+      : null,
+  };
+}
+
+/**
+ * Verifies, edits, or rejects an incident inside an atomic transaction and records an audit entry.
+ */
 export async function verifyIncidentAction(params: {
   incidentId: string;
   actorId: string;
@@ -214,138 +359,19 @@ export async function verifyIncidentAction(params: {
     throw new AppError(409, "ALREADY_REJECTED", "This incident has already been rejected.");
   }
 
-  const previousState = {
-    urgency: existing.urgency,
-    status: existing.status,
-    verification_status: existing.verificationStatus,
-    needs_human_verification: existing.needsHumanVerification,
-    location_verified: existing.locationVerified,
-    latitude: existing.latitude,
-    longitude: existing.longitude,
-    is_location_verified: existing.isLocationVerified,
-    people_count: existing.peopleCount,
-    injuries_summary: existing.injuriesSummary,
-    reason: existing.reason,
-  };
+  const previousState = buildVerificationSnapshot(existing);
+  const { operatorNote, ...incidentUpdates } = await resolveVerificationUpdates({
+    existing,
+    input: params.input,
+  });
 
-  const isReject = params.input.action_type === "REJECT";
-
-  let nextUrgency = (
-    !isReject && params.input.edits?.urgency ? params.input.edits.urgency : existing.urgency
-  ) as UrgencyLevel;
-
-  const rawEditedLocation =
-    !isReject && params.input.edits?.location_verified !== undefined
-      ? params.input.edits.location_verified
-      : existing.locationVerified ?? existing.locationRaw;
-
-  let nextLocationVerified = isReject
-    ? existing.locationVerified
-    : rawEditedLocation !== null && rawEditedLocation !== undefined
-      ? sanitizeCitizenText(rawEditedLocation, 255) || null
-      : null;
-
-  let nextLat = isReject
-    ? existing.latitude
-    : params.input.edits?.latitude !== undefined
-      ? params.input.edits.latitude
-      : nextLocationVerified === null
-        ? null
-        : existing.latitude;
-
-  let nextLon = isReject
-    ? existing.longitude
-    : params.input.edits?.longitude !== undefined
-      ? params.input.edits.longitude
-      : nextLocationVerified === null
-        ? null
-        : existing.longitude;
-
-  // Geocode ONLY on CONFIRM or EDIT when a concrete verified location name exists and coords aren't set yet
-  if (!isReject && nextLocationVerified && (nextLat === null || nextLon === null)) {
-    const coords = await resolveVerifiedCoordinates(nextLocationVerified);
-    if (coords) {
-      nextLat = coords.latitude;
-      nextLon = coords.longitude;
-    }
-  }
-
-  const isLocationVerified =
-    !isReject && Boolean(nextLocationVerified && nextLocationVerified.trim().length > 0);
-
-  const nextStatus = isReject ? "REJECTED" : "OPEN";
-  const nextVerificationStatus =
-    params.input.action_type === "CONFIRM"
-      ? "CONFIRMED"
-      : params.input.action_type === "EDIT"
-        ? "EDITED"
-        : "REJECTED";
-
-  if (isReject) {
-    nextLocationVerified = existing.locationVerified;
-    nextUrgency = existing.urgency as UrgencyLevel;
-  }
-
-  const nextPeopleCount =
-    !isReject && params.input.edits?.people_count !== undefined
-      ? params.input.edits.people_count
-      : existing.peopleCount;
-
-  const nextInjuriesSummary =
-    !isReject && params.input.edits?.injuries_summary !== undefined
-      ? params.input.edits.injuries_summary
-        ? sanitizeCitizenText(params.input.edits.injuries_summary, 500) || null
-        : null
-      : existing.injuriesSummary;
-
-  const nextResourcesNeeded =
-    !isReject && params.input.edits?.resources_needed !== undefined
-      ? params.input.edits.resources_needed.map((r) => sanitizeCitizenText(r, 64)).filter(Boolean)
-      : (existing.resourcesNeeded as object);
-
-  const nextReason =
-    !isReject && params.input.edits?.reason
-      ? sanitizeCitizenText(params.input.edits.reason, 600) || existing.reason
-      : existing.reason;
-
-  const safeOperatorNote = params.input.operator_note
-    ? sanitizeCitizenText(params.input.operator_note, 1000) || null
-    : null;
-
-  const updated = await db.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     const inc = await tx.incident.update({
       where: { id: existing.id },
-      data: {
-        urgency: nextUrgency,
-        urgencyRank: URGENCY_RANK[nextUrgency],
-        status: nextStatus,
-        verificationStatus: nextVerificationStatus,
-        needsHumanVerification: false,
-        locationVerified: nextLocationVerified,
-        latitude: nextLat,
-        longitude: nextLon,
-        isLocationVerified,
-        peopleCount: nextPeopleCount,
-        injuriesSummary: nextInjuriesSummary,
-        resourcesNeeded: nextResourcesNeeded,
-        reason: nextReason,
-      },
+      data: incidentUpdates,
     });
 
-    const newState = {
-      urgency: inc.urgency,
-      status: inc.status,
-      verification_status: inc.verificationStatus,
-      needs_human_verification: inc.needsHumanVerification,
-      location_verified: inc.locationVerified,
-      latitude: inc.latitude,
-      longitude: inc.longitude,
-      is_location_verified: inc.isLocationVerified,
-      people_count: inc.peopleCount,
-      injuries_summary: inc.injuriesSummary,
-      reason: inc.reason,
-    };
-
+    const newState = buildVerificationSnapshot(inc);
     const action = await tx.verificationAction.create({
       data: {
         incidentId: existing.id,
@@ -353,14 +379,12 @@ export async function verifyIncidentAction(params: {
         actionType: params.input.action_type,
         previousState,
         newState,
-        operatorNote: safeOperatorNote,
+        operatorNote,
       },
     });
 
     return { incident: inc, verification_action_id: action.id };
   });
-
-  return updated;
 }
 
 export async function listVerifiedMapIncidents() {

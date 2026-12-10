@@ -3,15 +3,10 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  AlertTriangle,
   FileText,
-  Flame,
   Keyboard,
-  Layers,
   Plus,
   RefreshCw,
-  Search,
-  ShieldCheck,
 } from "lucide-react";
 import { Button, Card, Toast } from "@/components/ui";
 import { EditIncidentModal, EditableIncident } from "@/components/incident/EditIncidentModal";
@@ -19,20 +14,15 @@ import { SitrepModal } from "@/components/triage/SitrepModal";
 import { EarlyWarningZone } from "@/components/triage/EarlyWarningStrip";
 import { QueueIncident, QueueIncidentCard } from "@/components/triage/QueueIncidentCard";
 import { FocusedInspectorPanel } from "@/components/triage/FocusedInspectorPanel";
+import { QueueMetricsStrip, QueueSummaryMetrics } from "@/components/triage/QueueMetricsStrip";
+import { QueueFilterBar } from "@/components/triage/QueueFilterBar";
 import { useLocale } from "@/components/layout/LocaleProvider";
 import { apiFetch } from "@/lib/csrf";
-
-interface QueueSummary {
-  critical_open: number;
-  needs_verification: number;
-  verified_locations: number;
-  total_open: number;
-}
 
 export default function LiveQueuePage() {
   const { t } = useLocale();
   const [incidents, setIncidents] = useState<QueueIncident[]>([]);
-  const [summary, setSummary] = useState<QueueSummary>({
+  const [summary, setSummary] = useState<QueueSummaryMetrics>({
     critical_open: 0,
     needs_verification: 0,
     verified_locations: 0,
@@ -240,168 +230,25 @@ export default function LiveQueuePage() {
         </div>
       </section>
 
-      {/* KPI Summary Strip */}
-      <section aria-label="Queue summary metrics" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Card accent="Critical" interactive>
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--color-text-muted)" }}>
-                {t.queue.criticalOpen}
-              </p>
-              <p className="mt-1.5 font-mono-code text-2xl font-bold tabular-nums" style={{ color: "var(--color-error)" }}>
-                {summary.critical_open}
-              </p>
-              <p className="mt-0.5 text-[11px]" style={{ color: "var(--color-text-muted)" }}>
-                Immediate priority
-              </p>
-            </div>
-            <Flame className="h-4 w-4 shrink-0" style={{ color: "var(--color-error)" }} aria-hidden="true" />
-          </div>
-        </Card>
-
-        <Card accent="High" interactive>
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--color-text-muted)" }}>
-                {t.queue.needsVerification}
-              </p>
-              <p className="mt-1.5 font-mono-code text-2xl font-bold tabular-nums" style={{ color: "var(--color-warning)" }}>
-                {summary.needs_verification}
-              </p>
-              <p className="mt-0.5 text-[11px]" style={{ color: "var(--color-text-muted)" }}>
-                Awaiting sign-off
-              </p>
-            </div>
-            <AlertTriangle className="h-4 w-4 shrink-0" style={{ color: "var(--color-warning)" }} aria-hidden="true" />
-          </div>
-        </Card>
-
-        <Card interactive>
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--color-text-muted)" }}>
-                {t.queue.verifiedLocations}
-              </p>
-              <p className="mt-1.5 font-mono-code text-2xl font-bold tabular-nums" style={{ color: "var(--color-success)" }}>
-                {summary.verified_locations}
-              </p>
-              <p className="mt-0.5 text-[11px]" style={{ color: "var(--color-text-muted)" }}>
-                Geocoded &amp; mappable
-              </p>
-            </div>
-            <ShieldCheck className="h-4 w-4 shrink-0" style={{ color: "var(--color-success)" }} aria-hidden="true" />
-          </div>
-        </Card>
-
-        <Card interactive>
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--color-text-muted)" }}>
-                {t.queue.totalOpen}
-              </p>
-              <p className="mt-1.5 font-mono-code text-2xl font-bold tabular-nums" style={{ color: "var(--color-text)" }}>
-                {summary.total_open}
-              </p>
-              <p className="mt-0.5 text-[11px]" style={{ color: "var(--color-text-muted)" }}>
-                Active queue stream
-              </p>
-            </div>
-            <Layers className="h-4 w-4 shrink-0" style={{ color: "var(--color-primary)" }} aria-hidden="true" />
-          </div>
-        </Card>
-      </section>
-
-      {/* Segmented Filter Command Bar */}
-      <div
-        className="flex flex-col gap-2.5 rounded-[var(--radius-lg)] border p-2.5 lg:flex-row lg:items-center lg:justify-between"
-        style={{
-          backgroundColor: "var(--color-surface)",
-          borderColor: "var(--color-border)",
-          boxShadow: "var(--shadow-sm)",
+      <QueueMetricsStrip
+        summary={summary}
+        labels={{
+          criticalOpen: t.queue.criticalOpen,
+          needsVerification: t.queue.needsVerification,
+          verifiedLocations: t.queue.verifiedLocations,
+          totalOpen: t.queue.totalOpen,
         }}
-      >
-        <div className="relative flex-1 min-w-[220px]">
-          <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2"
-            style={{ color: "var(--color-text-muted)" }}
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            aria-label="Search incidents"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t.queue.searchPlaceholder}
-            className="h-10 w-full rounded-[var(--radius-md)] border pl-9 pr-3 text-sm"
-            style={{
-              backgroundColor: "var(--color-surface-subtle)",
-              borderColor: "var(--color-border)",
-              color: "var(--color-text)",
-            }}
-          />
-        </div>
+      />
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div
-            role="group"
-            aria-label="Filter by urgency"
-            className="flex flex-wrap items-center gap-1 rounded-[var(--radius-md)] border p-1"
-            style={{
-              backgroundColor: "var(--color-surface-subtle)",
-              borderColor: "var(--color-border)",
-            }}
-          >
-            {(
-              [
-                { value: "", label: "All", dot: "var(--color-text-muted)" },
-                { value: "Critical", label: "Critical", dot: "var(--color-error)" },
-                { value: "High", label: "High", dot: "var(--color-warning)" },
-                { value: "Medium", label: "Medium", dot: "var(--color-primary)" },
-                { value: "Low", label: "Low", dot: "var(--color-success)" },
-              ] as const
-            ).map((opt) => {
-              const active = urgencyFilter === opt.value;
-              return (
-                <button
-                  key={opt.label}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setUrgencyFilter(opt.value)}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[var(--radius-sm)] px-3 text-xs font-semibold transition-all"
-                  style={{
-                    backgroundColor: active ? "var(--color-surface)" : "transparent",
-                    color: active ? "var(--color-text)" : "var(--color-text-muted)",
-                    boxShadow: active ? "var(--shadow-sm)" : "none",
-                  }}
-                >
-                  <span
-                    className="h-1.5 w-1.5 rounded-full"
-                    style={{ backgroundColor: opt.dot }}
-                    aria-hidden="true"
-                  />
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <select
-            aria-label="Filter by verification status"
-            value={reviewFilter}
-            onChange={(e) => setReviewFilter(e.target.value)}
-            className="h-10 rounded-[var(--radius-md)] border px-3 text-xs font-semibold"
-            style={{
-              backgroundColor: "var(--color-surface-subtle)",
-              borderColor: "var(--color-border)",
-              color: "var(--color-text)",
-            }}
-          >
-            <option value="">All Verification States</option>
-            <option value="true">Needs Human Verification</option>
-            <option value="false">Verified / Clear</option>
-          </select>
-        </div>
-      </div>
+      <QueueFilterBar
+        search={search}
+        urgencyFilter={urgencyFilter}
+        reviewFilter={reviewFilter}
+        searchPlaceholder={t.queue.searchPlaceholder}
+        onSearchChange={setSearch}
+        onUrgencyChange={setUrgencyFilter}
+        onReviewChange={setReviewFilter}
+      />
 
       {/* Error State */}
       {error && (

@@ -3,9 +3,11 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, AlertTriangle, CheckCircle2, MapPin, ShieldAlert } from "lucide-react";
+import { ArrowLeft, AlertTriangle, CheckCircle2, MapPin } from "lucide-react";
 import { Badge, Button, Card, Toast } from "@/components/ui";
 import { EditIncidentModal } from "@/components/incident/EditIncidentModal";
+import { SuggestionsPanel, ResourceSuggestionItem } from "@/components/incident/SuggestionsPanel";
+import { AgentTraceTimeline, AgentTraceItem } from "@/components/incident/AgentTraceTimeline";
 import { apiFetch } from "@/lib/csrf";
 
 interface IncidentDetailData {
@@ -34,14 +36,7 @@ interface IncidentDetailData {
     injectionFlagged: boolean;
     createdAt: string;
   }>;
-  resourceSuggestions: Array<{
-    id: string;
-    priorityRank: number;
-    teamType: string;
-    resourceItems: string[];
-    rationale: string;
-    advisoryOnly: boolean;
-  }>;
+  resourceSuggestions: ResourceSuggestionItem[];
   verificationActions: Array<{
     id: string;
     actionType: string;
@@ -54,15 +49,7 @@ interface IncidentDetailData {
     modelUsed: string;
     isFallback: boolean;
     pipelineVersion: string;
-    agentTraces: Array<{
-      id: string;
-      agentName: string;
-      stageOrder: number;
-      promptVersion: string;
-      status: string;
-      latencyMs: number;
-      outputPayload: Record<string, unknown>;
-    }>;
+    agentTraces: AgentTraceItem[];
   }>;
 }
 
@@ -186,7 +173,7 @@ export default function IncidentDetailPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold"
+          className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-semibold"
           style={{ color: "var(--color-primary)" }}
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -265,59 +252,7 @@ export default function IncidentDetailPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left: Messages + Advisory Suggestions */}
         <div className="flex flex-col gap-6 lg:col-span-6">
-          <Card>
-            <h2 className="mb-3 text-lg font-semibold">
-              Advisory Team &amp; Resource Suggestions
-            </h2>
-            <div
-              className="mb-3 flex items-center gap-2 rounded-[var(--radius-md)] border px-3 py-2 text-xs font-semibold"
-              style={{
-                backgroundColor: "var(--color-warning-bg)",
-                borderColor: "var(--color-warning)",
-                color: "var(--color-warning)",
-              }}
-            >
-              <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
-              Advisory Only — Never Auto-Dispatched. Operator confirmation required.
-            </div>
-
-            {detail.resourceSuggestions.length === 0 ? (
-              <p className="text-sm" style={{ color: "var(--color-text-muted)" }}>
-                No team suggestions generated for this incident.
-              </p>
-            ) : (
-              <div className="flex flex-col gap-3">
-                {detail.resourceSuggestions.map((s) => (
-                  <div
-                    key={s.id}
-                    className="cs-card-3d rounded-[var(--radius-md)] border border-l-4 p-3"
-                    style={{
-                      backgroundColor: "var(--color-surface-subtle)",
-                      borderColor: "var(--color-border)",
-                      borderLeftColor: "var(--color-primary)",
-                    }}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold">
-                        #{s.priorityRank} {s.teamType}
-                      </span>
-                      <Badge tone="neutral">Advisory</Badge>
-                    </div>
-                    <p className="mt-1 text-xs" style={{ color: "var(--color-text-muted)" }}>
-                      {s.rationale}
-                    </p>
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      {(Array.isArray(s.resourceItems) ? s.resourceItems : []).map((item) => (
-                        <Badge key={String(item)} tone="neutral">
-                          {String(item)}
-                        </Badge>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </Card>
+          <SuggestionsPanel suggestions={detail.resourceSuggestions} />
 
           <Card>
             <h2 className="mb-3 text-lg font-semibold">
@@ -347,61 +282,10 @@ export default function IncidentDetailPage() {
 
         {/* Right: 5-Agent Trace + Verification History */}
         <div className="flex flex-col gap-6 lg:col-span-6">
-          <Card>
-            <h2 className="mb-3 text-lg font-semibold">
-              5-Agent Pipeline Trace ({latestExtraction?.modelUsed ?? "Seeded"})
-            </h2>
-            {traces.length === 0 ? (
-              <p className="text-sm" style={{ color: "var(--color-text-muted)" }}>
-                No pipeline traces recorded (seeded sample incident).
-              </p>
-            ) : (
-              <div
-                className="relative flex flex-col gap-3 border-l-2 pl-5"
-                style={{ borderColor: "color-mix(in srgb, var(--color-primary) 40%, var(--color-border))" }}
-              >
-                {traces.map((tr) => (
-                  <div
-                    key={tr.id}
-                    className="cs-card-3d relative rounded-[var(--radius-md)] border p-3 text-xs"
-                    style={{
-                      backgroundColor: "var(--color-surface-subtle)",
-                      borderColor: "var(--color-border)",
-                    }}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="font-mono-code absolute -left-[31px] top-3 flex h-5 w-5 items-center justify-center rounded-full border text-[10px] font-bold"
-                      style={{
-                        backgroundColor: "var(--color-surface)",
-                        borderColor: tr.status === "SUCCESS" ? "var(--color-primary)" : "var(--color-warning)",
-                        color: tr.status === "SUCCESS" ? "var(--color-primary)" : "var(--color-warning)",
-                        boxShadow: "0 0 10px color-mix(in srgb, var(--color-primary) 35%, transparent)",
-                      }}
-                    >
-                      {tr.stageOrder}
-                    </span>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono-code font-semibold">
-                        {tr.stageOrder}. {tr.agentName} ({tr.promptVersion})
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono-code" style={{ color: "var(--color-text-muted)" }}>
-                          {tr.latencyMs}ms
-                        </span>
-                        <Badge tone={tr.status === "SUCCESS" ? "success" : "warning"}>
-                          {tr.status}
-                        </Badge>
-                      </div>
-                    </div>
-                    <pre className="font-mono-code mt-2 overflow-x-auto text-[11px]" style={{ color: "var(--color-text-muted)" }}>
-                      {JSON.stringify(tr.outputPayload, null, 2)}
-                    </pre>
-                  </div>
-                ))}
-              </div>
-            )}
-          </Card>
+          <AgentTraceTimeline
+            modelUsed={latestExtraction?.modelUsed ?? "Seeded"}
+            traces={traces}
+          />
 
           <Card>
             <h2 className="mb-3 text-lg font-semibold">Verification Audit History</h2>

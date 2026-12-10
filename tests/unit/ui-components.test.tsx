@@ -10,6 +10,11 @@ import { EditIncidentModal } from "@/components/incident/EditIncidentModal";
 import { EarlyWarningStrip } from "@/components/triage/EarlyWarningStrip";
 import { QueueIncidentCard } from "@/components/triage/QueueIncidentCard";
 import { ExtractionPreviewPanel } from "@/components/ingest/ExtractionPreviewPanel";
+import { QueueMetricsStrip } from "@/components/triage/QueueMetricsStrip";
+import { QueueFilterBar } from "@/components/triage/QueueFilterBar";
+import { ReplayControls } from "@/components/ingest/ReplayControls";
+import { SuggestionsPanel } from "@/components/incident/SuggestionsPanel";
+import { AgentTraceTimeline } from "@/components/incident/AgentTraceTimeline";
 import { VerifiedIncidentMap } from "@/components/map/VerifiedIncidentMap";
 import GlobalLoading from "@/app/loading";
 
@@ -195,6 +200,104 @@ describe("Phase 1 Safety Shell & DESIGN.md UI Primitives", () => {
     expect(screen.getByText("Extractor")).toBeInTheDocument();
     expect(screen.getByText("Auditor")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "EN" }).className).toContain("min-h-[40px]");
+  });
+
+  it("renders QueueMetricsStrip and triggers QueueFilterBar urgency callback with aria-pressed", () => {
+    let selectedUrgency = "";
+    render(
+      <>
+        <QueueMetricsStrip
+          summary={{
+            critical_open: 3,
+            needs_verification: 2,
+            verified_locations: 1,
+            total_open: 5,
+          }}
+          labels={{
+            criticalOpen: "Critical Open",
+            needsVerification: "Needs Verification",
+            verifiedLocations: "Verified Locations",
+            totalOpen: "Open Queue",
+          }}
+        />
+        <QueueFilterBar
+          search=""
+          urgencyFilter=""
+          reviewFilter=""
+          searchPlaceholder="Search..."
+          onSearchChange={() => {}}
+          onUrgencyChange={(v) => {
+            selectedUrgency = v;
+          }}
+          onReviewChange={() => {}}
+        />
+      </>
+    );
+
+    expect(screen.getByText("Critical Open")).toBeInTheDocument();
+    const critBtn = screen.getByRole("button", { name: "Critical" });
+    expect(critBtn).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(critBtn);
+    expect(selectedUrgency).toBe("Critical");
+  });
+
+  it("renders ReplayControls speed selectors and start button", () => {
+    let speedSelected: 1 | 2 | 5 = 2;
+    render(
+      <ReplayControls
+        replaySpeed={2}
+        replaySession={null}
+        isSubmitting={false}
+        autoRunning={false}
+        onSpeedChange={(s) => {
+          speedSelected = s;
+        }}
+        onStartReplay={() => {}}
+        onToggleAutoRun={() => {}}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "5x" }));
+    expect(speedSelected).toBe(5);
+    expect(screen.getByRole("button", { name: "Start Simulate Night" })).toBeInTheDocument();
+  });
+
+  it("renders SuggestionsPanel advisory banner and AgentTraceTimeline stages", () => {
+    render(
+      <>
+        <SuggestionsPanel
+          suggestions={[
+            {
+              id: "sug-1",
+              priorityRank: 1,
+              teamType: "Swift Water Rescue",
+              resourceItems: ["rescue_boat"],
+              rationale: "Flooded terrace evacuation required.",
+              advisoryOnly: true,
+            },
+          ]}
+        />
+        <AgentTraceTimeline
+          modelUsed="gemini-3.5-flash-lite"
+          traces={[
+            {
+              id: "tr-1",
+              agentName: "Extractor",
+              stageOrder: 1,
+              promptVersion: "v1",
+              latencyMs: 142,
+              status: "SUCCESS",
+              outputPayload: { urgency: "Critical" },
+            },
+          ]}
+        />
+      </>
+    );
+
+    expect(screen.getByText(/Never Auto-Dispatched/i)).toBeInTheDocument();
+    expect(screen.getByText("#1 Swift Water Rescue")).toBeInTheDocument();
+    expect(screen.getByText("1. Extractor (v1)")).toBeInTheDocument();
+    expect(screen.getByText("142ms")).toBeInTheDocument();
   });
 
   it("renders and toggles advisory resources_needed chips in EditIncidentModal", () => {
