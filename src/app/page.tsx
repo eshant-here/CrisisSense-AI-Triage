@@ -75,7 +75,9 @@ export default function LiveQueuePage() {
           const ewJson = await ewRes.json();
           setEarlyZones(ewJson.data?.zones ?? []);
         })
-        .catch(() => {});
+        .catch((ewErr) => {
+          console.warn("Non-blocking early-warning refresh failed:", ewErr);
+        });
 
       setLoading(false);
     } catch {

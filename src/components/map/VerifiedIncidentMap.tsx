@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Building2, Layers, LocateFixed, MapPin, Minus, Plus } from "lucide-react";
+import { Layers, LocateFixed, Minus, Plus } from "lucide-react";
 import { Badge } from "@/components/ui";
+import { MapOverlays } from "@/components/map/MapOverlays";
 import {
   MapLayerMode,
   computeVisibleTiles,
@@ -42,13 +43,6 @@ interface VerifiedIncidentMapProps {
   onSelect: (item: MapPinIncident) => void;
   facilities?: MapNearbyFacility[];
 }
-
-const URGENCY_COLOR: Record<string, string> = {
-  Critical: "var(--color-error)",
-  High: "var(--color-warning)",
-  Medium: "var(--color-primary)",
-  Low: "var(--color-secondary)",
-};
 
 export function VerifiedIncidentMap({
   incidents,
@@ -292,129 +286,23 @@ export function VerifiedIncidentMap({
           </div>
         )}
 
-        {/* 1 km & 2 km Concentric Rescue Radius Overlay */}
-        {showRadius && selected && r2km >= 16 && (
-          <svg
-            className="pointer-events-none absolute inset-0 h-full w-full"
-            aria-hidden="true"
-          >
-            <circle
-              cx={selectedLeft}
-              cy={selectedTop}
-              r={r2km}
-              fill="rgba(59, 130, 246, 0.08)"
-              stroke="#3B82F6"
-              strokeWidth="1.5"
-              strokeDasharray="6 4"
-            />
-            <circle
-              cx={selectedLeft}
-              cy={selectedTop}
-              r={r1km}
-              fill="rgba(239, 68, 68, 0.08)"
-              stroke="#EF4444"
-              strokeWidth="1.5"
-              strokeDasharray="4 3"
-            />
-            <text
-              x={selectedLeft + 6}
-              y={selectedTop - r1km + 12}
-              fontSize="11"
-              fontWeight="700"
-              fill="#EF4444"
-            >
-              1 km
-            </text>
-            <text
-              x={selectedLeft + 6}
-              y={selectedTop - r2km + 12}
-              fontSize="11"
-              fontWeight="700"
-              fill="#3B82F6"
-            >
-              2 km
-            </text>
-          </svg>
-        )}
-
-        {/* Nearby Emergency Facilities (<= 2 km) */}
-        {facilities.map((fac) => {
-          const pt = latLonToWorldPx(fac.latitude, fac.longitude, zoom);
-          const left = size.width / 2 + (pt.x - centerWorld.x);
-          const top = size.height / 2 + (pt.y - centerWorld.y);
-
-          return (
-            <div
-              key={fac.id}
-              title={`${fac.name} (${fac.category}, ${fac.distance_km} km)`}
-              className="pointer-events-auto absolute z-10 -translate-x-1/2 -translate-y-1/2"
-              style={{ left: `${left}px`, top: `${top}px` }}
-            >
-              <span
-                className="flex h-6 w-6 items-center justify-center rounded-full border border-white shadow"
-                style={{ backgroundColor: "var(--color-success)" }}
-              >
-                <Building2 className="h-3.5 w-3.5 text-white" aria-hidden="true" />
-              </span>
-            </div>
-          );
-        })}
-
-        {/* Verified Incident Pins */}
-        {incidents.map((item) => {
-          const pt = latLonToWorldPx(item.latitude, item.longitude, zoom);
-          const left = size.width / 2 + (pt.x - centerWorld.x);
-          const top = size.height / 2 + (pt.y - centerWorld.y);
-          const isSelected = selected?.id === item.id;
-          const pinColor = URGENCY_COLOR[item.urgency] ?? "var(--color-primary)";
-
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => {
-                onSelect(item);
-                setCenter({ lat: item.latitude, lon: item.longitude });
-              }}
-              aria-label={`${item.short_code} ${item.location_verified}`}
-              className="absolute z-10 -translate-x-1/2 -translate-y-full transition-transform hover:scale-110"
-              style={{ left: `${left}px`, top: `${top}px` }}
-            >
-              <div className="flex flex-col items-center">
-                <span
-                  className="font-mono-code mb-1 rounded-[var(--radius-sm)] border px-1.5 py-0.5 text-[11px] font-bold shadow"
-                  style={{
-                    backgroundColor: "var(--color-surface)",
-                    borderColor: isSelected ? "var(--color-primary)" : "var(--color-border)",
-                    color: "var(--color-text)",
-                  }}
-                >
-                  {item.short_code}
-                </span>
-                <span
-                  className="relative flex h-8 w-8 items-center justify-center rounded-full border-2 border-white shadow-md"
-                  style={{
-                    backgroundColor: pinColor,
-                    outline: isSelected ? "3px solid var(--color-primary)" : "none",
-                    boxShadow:
-                      item.urgency === "Critical"
-                        ? "0 0 14px 2px color-mix(in srgb, var(--color-error) 55%, transparent)"
-                        : undefined,
-                  }}
-                >
-                  {item.urgency === "Critical" ? (
-                    <span
-                      className="cs-beacon-ring pointer-events-none absolute -inset-1 rounded-full"
-                      style={{ backgroundColor: "var(--color-error)" }}
-                      aria-hidden="true"
-                    />
-                  ) : null}
-                  <MapPin className="relative z-10 h-4 w-4 text-white" aria-hidden="true" />
-                </span>
-              </div>
-            </button>
-          );
-        })}
+        <MapOverlays
+          incidents={incidents}
+          facilities={facilities}
+          selected={selected}
+          showRadius={showRadius}
+          r1km={r1km}
+          r2km={r2km}
+          selectedLeft={selectedLeft}
+          selectedTop={selectedTop}
+          centerWorld={centerWorld}
+          viewportSize={size}
+          zoom={zoom}
+          onSelectPin={(item) => {
+            onSelect(item);
+            setCenter({ lat: item.latitude, lon: item.longitude });
+          }}
+        />
 
         {/* Map Controls */}
         <div className="absolute right-3 top-3 z-20 flex flex-col gap-1.5">

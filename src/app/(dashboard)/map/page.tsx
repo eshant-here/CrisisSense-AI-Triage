@@ -174,34 +174,39 @@ export default function VerifiedMapPage() {
                     key={item.id}
                     accent={item.urgency}
                     interactive
-                    onClick={() => setSelected(item)}
-                    className="cursor-pointer"
                     style={isSelected ? { borderColor: "var(--color-primary)" } : undefined}
                   >
                     <div className="flex flex-col gap-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <Badge tone={item.urgency.toLowerCase() as "critical" | "high" | "medium" | "low"}>
-                            {item.urgency.toUpperCase()}
-                          </Badge>
-                          <span className="font-mono-code text-sm font-semibold">{item.short_code}</span>
+                      <button
+                        type="button"
+                        onClick={() => setSelected(item)}
+                        aria-pressed={isSelected}
+                        className="flex min-h-[40px] w-full flex-col gap-2 text-left"
+                      >
+                        <div className="flex w-full items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <Badge tone={item.urgency.toLowerCase() as "critical" | "high" | "medium" | "low"}>
+                              {item.urgency.toUpperCase()}
+                            </Badge>
+                            <span className="font-mono-code text-sm font-semibold">{item.short_code}</span>
+                          </div>
+                          <Badge tone="success">Verified Pin</Badge>
                         </div>
-                        <Badge tone="success">Verified Pin</Badge>
-                      </div>
-                      <p className="flex items-center gap-1.5 text-sm font-semibold">
-                        <MapPin className="h-4 w-4" aria-hidden="true" />
-                        {item.location_verified}
-                      </p>
-                      <p className="text-xs" style={{ color: "var(--color-text-muted)" }}>
-                        {item.reason}
-                      </p>
+                        <p className="flex items-center gap-1.5 text-sm font-semibold">
+                          <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          {item.location_verified}
+                        </p>
+                        <p className="text-xs" style={{ color: "var(--color-text-muted)" }}>
+                          {item.reason}
+                        </p>
+                      </button>
                       <div className="flex items-center justify-between text-xs">
                         <span className="font-mono-code" style={{ color: "var(--color-text-muted)" }}>
                           {item.latitude.toFixed(4)}, {item.longitude.toFixed(4)}
                         </span>
                         <Link
                           href={`/incidents/${item.id}`}
-                          className="font-semibold"
+                          className="inline-flex min-h-[40px] items-center font-semibold"
                           style={{ color: "var(--color-primary)" }}
                         >
                           Open Detail &rarr;

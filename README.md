@@ -9,7 +9,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8_Strict-1D4ED8?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL_16-Prisma_ORM-0F766E?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.prisma.io/)
 [![Google Gemini](https://img.shields.io/badge/Gemini-3.5_Flash_Lite-2563EB?style=for-the-badge&logo=google&logoColor=white)](https://ai.google.dev/)
-[![Tests](https://img.shields.io/badge/Vitest-70%2F70_Passing-15803D?style=for-the-badge&logo=vitest&logoColor=white)](TESTING.md)
+[![Tests](https://img.shields.io/badge/Vitest-74%2F74_Passing-15803D?style=for-the-badge&logo=vitest&logoColor=white)](TESTING.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-B45309?style=for-the-badge)](LICENSE)
 
 [🌐 Live Demo](https://crisis-sense-ai-triage.vercel.app) • [Quick Start](#-quick-start-5-steps) • [Architecture & Pipeline](#-architecture--triage-pipeline) • [What Makes It Unique](#-what-makes-crisissense-unique) • [Safety & Security](#-non-negotiable-safety-guarantees) • [Specs](PRD.md)
@@ -172,7 +172,7 @@ flowchart LR
 - `npm run build` / `npm run start` — Build & serve production bundle
 - `npm run typecheck` — Strict TypeScript check (`tsc --noEmit`)
 - `npm run lint` — ESLint across `src/` and `tests/`
-- `npm test` — Run all Vitest unit & API-security suites (`14` files, `70` tests)
+- `npm test` — Run all Vitest unit & API-security suites (`15` files, `74` tests)
 - `npm run test:e2e` — Run Playwright E2E browser tests
 - `npm run db:generate` / `npm run db:migrate` / `npm run db:seed` — Prisma workflows
 
